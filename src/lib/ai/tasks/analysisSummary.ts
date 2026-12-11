@@ -4,7 +4,7 @@ import type { Fact } from "../../analysis/facts";
 import { hashString } from "../hash";
 import { fenceSafe, type AiTask } from "../task";
 import type { SuggestionStatus } from "../types";
-import { charCount } from "../validate";
+import { charCount } from "../text";
 
 export const SUMMARY_HEADINGS = ["전체 요약", "눈여겨볼 개념", "문항 점검", "보충 그룹", "다음 수업 제안"] as const;
 export type SummaryHeading = (typeof SUMMARY_HEADINGS)[number];
@@ -40,7 +40,7 @@ export interface AnalysisSummaryResult {
   problems: string[];
 }
 
-/** 입력 최신성: 사실 목록(응시·태그·기준·확정 관계·저장 그룹안을 모두 반영)이 바뀌면 달라진다 */
+/** 입력 최신성: 사실 목록(응시·태그·기준·저장 그룹안을 모두 반영)이 바뀌면 달라진다 */
 export function analysisSummaryBasis(dataVersion: string, facts: Fact[]): string {
   return hashString(JSON.stringify(["analysis-summary", dataVersion, facts]));
 }
@@ -209,16 +209,6 @@ export function mockAnalysisSummary({ facts }: AnalysisSummaryInput): unknown {
   const push = (heading: SummaryHeading, sentences: string[]) => {
     if (sentences.length > 0) sections.push({ heading, sentences });
   };
-  // 서술형 사실이 있으면 서술형 틀, 아니면 객관식 틀 (규칙 기반 모의 문장, AI 아님)
-  if (facts.some((f) => f.kind === "essay-confirmation")) {
-    const ex = of("essay-concept-extreme");
-    const is = (t: string) => `${t}입니다.`;
-    push("전체 요약", [...of("attempts").map((t) => `${t}이고, ${of("essay-confirmation")[0] ?? ""} 기준의 결과입니다.`), ...of("essay-final-source").map(is), ...of("essay-ai-agreement").map(is)]);
-    push("눈여겨볼 개념", [...ex.map(is), ...of("essay-criterion-extreme").map(is)]);
-    push("문항 점검", [...of("essay-criterion-dist").map(is), ...of("essay-submission-flags").map(is)].slice(0, 4));
-    push("다음 수업 제안", ["미흡 비율이 높은 루브릭 기준의 우수 답안 표현을 익명으로 함께 읽고, 학생이 자기 답안을 같은 기준으로 다시 고쳐 써 보는 활동을 제안합니다. (규칙 기반 모의 문장입니다.)"]);
-    return { sections };
-  }
   const extreme = of("concept-extreme");
   push("전체 요약", [...of("attempts").map((t) => `${t} 기준의 결과입니다.`), ...extreme.slice(0, 1).map((t) => `${t}입니다.`)]);
   push("눈여겨볼 개념", [...extreme.map((t) => `${t}입니다.`), ...of("untagged").map((t) => `${t}입니다.`)]);

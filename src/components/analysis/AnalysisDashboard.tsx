@@ -17,14 +17,18 @@ import { ItemAnalysisTab } from "./ItemAnalysisTab";
 import { NetworkTab } from "./NetworkTab";
 import { QMatrixNotice } from "./QMatrixNotice";
 import { SummaryDraftCard } from "./SummaryDraftCard";
+import { isHiddenFeature } from "@/lib/hiddenActivities";
 
-const TABS = [
+const ALL_TABS = [
   { id: "concepts", label: "개념별 약점" },
   { id: "items", label: "문제별 정답률" },
-  { id: "cowrong", label: "같이 틀린 문제" },
-  { id: "network", label: "문제 관계도" },
+  { id: "cowrong", label: "같이 틀린 문제", feature: "cowrong-tab" },
+  { id: "network", label: "문제 관계도", feature: "network-tab" },
 ] as const;
-type TabId = (typeof TABS)[number]["id"];
+type TabId = (typeof ALL_TABS)[number]["id"];
+/** 숨긴 탭(U23)은 버튼도 패널도 만들지 않는다. 주소 해시(#cowrong 등)로 와도 열리지 않는다 */
+const TABS = ALL_TABS.filter((t) => !("feature" in t) || !isHiddenFeature(t.feature));
+const shownTab = (id: TabId) => TABS.some((t) => t.id === id);
 
 export function AnalysisDashboard() {
   const { ds, m, concepts, qmatrix, studentById, conceptById, itemById } = useQuiz();
@@ -106,7 +110,7 @@ export function AnalysisDashboard() {
         </div>
       </dl>
 
-      <SummaryDraftCard />
+      {isHiddenFeature("analysis-summary") ? null : <SummaryDraftCard />}
 
       <div className="tabs" role="tablist" aria-label="분석 보기">
         {TABS.map((t) => (
@@ -179,13 +183,17 @@ export function AnalysisDashboard() {
         <ItemAnalysisTab stats={stats} />
       </div>
 
-      <div role="tabpanel" id="panel-cowrong" aria-labelledby="tab-cowrong" hidden={tab !== "cowrong"}>
-        <CoWrongTab />
-      </div>
+      {shownTab("cowrong") ? (
+        <div role="tabpanel" id="panel-cowrong" aria-labelledby="tab-cowrong" hidden={tab !== "cowrong"}>
+          <CoWrongTab />
+        </div>
+      ) : null}
 
-      <div role="tabpanel" id="panel-network" aria-labelledby="tab-network" hidden={tab !== "network"}>
-        <NetworkTab />
-      </div>
+      {shownTab("network") ? (
+        <div role="tabpanel" id="panel-network" aria-labelledby="tab-network" hidden={tab !== "network"}>
+          <NetworkTab />
+        </div>
+      ) : null}
     </div>
   );
 

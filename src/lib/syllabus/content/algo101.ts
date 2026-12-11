@@ -1,4 +1,4 @@
-// ALGO101 가상 강의계획서. 데모에 이미 있는 퀴즈(quiz-w5)·서술형(quiz-w5e)·토론(f5)에서 거꾸로 만들었다(사용자 결정 2026-11-27).
+// ALGO101 가상 강의계획서. 데모에 이미 있는 퀴즈(quiz-w5)·토론(f5)에서 거꾸로 만들었다(사용자 결정 2026-11-27).
 // 활동이 그대로 가져다 쓰는 문구(개념 name·description, 토론 목표 text, 주차 topic)는 지금 데이터와 글자 그대로다.
 // 생성기·생성된 JSON을 import하지 않는다(생성기가 이 파일을 읽는다). 일치 여부는 tests/syllabus.test.ts가 본다.
 // detail 작성 규칙: 문항 번호·문항별 풀이·"이 문항은 이 개념" 같은 태그 정답을 쓰지 않고, 지문·Q·안내 글을 길게 옮기지 않는다.
@@ -17,7 +17,7 @@ export const SYLLABUS_ALGO101: Syllabus = {
       week: 5,
       topic: "복잡도와 그래프 탐색",
       content: "점근 표기로 코드 분석하기, 그래프 표현과 깊이·너비 우선 탐색, 최단 경로, 그래프 탐색의 응용: 추천과 협업 필터링",
-      method: "강의 · 차시 퀴즈 · 서술형 평가 · 온라인 토론",
+      method: "강의 · 차시 퀴즈 · 온라인 토론",
     },
     { week: 6, topic: "해시와 트리", content: "해시 테이블 구현과 충돌 처리, 이진 탐색 트리와 균형", method: "강의 · 실습" },
     { week: 7, topic: "동적 계획법과 탐욕", content: "겹치는 부분 문제와 메모이제이션, 탐욕 선택이 최적이 되는 조건", method: "강의 · 실습" },
@@ -169,11 +169,10 @@ export const SYLLABUS_ALGO101: Syllabus = {
     },
   ],
   evaluation: [
-    { name: "차시 퀴즈", weight: 20, activityIds: ["quiz-w5"] },
-    { name: "서술형 평가", weight: 20, activityIds: ["quiz-w5e"] },
+    { name: "차시 퀴즈", weight: 30, activityIds: ["quiz-w5"] },
     { name: "온라인 토론", weight: 10, activityIds: ["f5"] },
-    { name: "구현 과제", weight: 20, activityIds: ["as2"] },
-    { name: "중간 프로젝트", weight: 30, activityIds: ["as8"] },
+    { name: "구현 과제", weight: 25, activityIds: ["as2"] },
+    { name: "중간 프로젝트", weight: 35, activityIds: ["as8"] },
   ],
   provenance: "가상 강의계획서 — 데모의 기존 퀴즈·토론에서 거꾸로 만든 것입니다. 실제 강좌의 계획서가 아닙니다.",
 };

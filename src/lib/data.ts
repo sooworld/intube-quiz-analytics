@@ -2,13 +2,12 @@
 // 퀴즈 응답의 원천은 xAPI Statement 파일이고, QuizDataset은 변환기로 만든 파생값이다 (docs/xapi-plan.md).
 import courseFile from "@/data/course.json";
 import quizW5Def from "@/data/quiz-w5.json";
-import quizW5e from "@/data/quiz-w5e.json";
 import rosterFile from "@/data/roster.json";
 import quizW5Statements from "../../public/xapi/quiz-w5.statements.json";
 import { COURSE_LIT201 } from "./forum/content/litF3";
 import { findForum, forumIdList } from "./forum/registry";
 import type { ForumDataset } from "./forum/types";
-import type { Course, EssayQuizDataset, QuizDataset } from "./types";
+import type { Course, QuizDataset } from "./types";
 import { toQuizDataset, type QuizDefinitionFile } from "./xapi/toDataset";
 import type { XStatement } from "./xapi/vocab";
 
@@ -22,13 +21,16 @@ const datasets: Record<string, QuizDataset> = {
   [quizW5.quiz.id]: quizW5,
 };
 
+const ALGO101 = courseFile.course as Course;
+const LIT201 = COURSE_LIT201;
+
 export function getCourse(): Course {
-  return courseFile.course as Course;
+  return ALGO101;
 }
 
 /** 데모의 모든 강좌. 첫 번째(ALGO101)가 기본 강좌다. LIT201은 토론(C형) 데모용으로 2026-11-26에 추가했다 */
 export function getCourses(): Course[] {
-  return [getCourse(), COURSE_LIT201];
+  return [ALGO101, LIT201];
 }
 
 export function getCourseById(id: string): Course | null {
@@ -50,19 +52,6 @@ export function quizIds(): string[] {
 
 export function getDataset(quizId: string): QuizDataset | null {
   return datasets[quizId] ?? null;
-}
-
-// 서술형 퀴즈는 0/1 퀴즈와 계약이 달라 레지스트리를 나눈다 (docs/decisions.md §6)
-const essayDatasets: Record<string, EssayQuizDataset> = {
-  [quizW5e.quiz.id]: quizW5e as unknown as EssayQuizDataset,
-};
-
-export function essayQuizIds(): string[] {
-  return Object.keys(essayDatasets);
-}
-
-export function getEssayDataset(quizId: string): EssayQuizDataset | null {
-  return essayDatasets[quizId] ?? null;
 }
 
 export const DEMO_DISCLAIMER =

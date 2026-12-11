@@ -6,7 +6,6 @@ import { classConcept } from "./concepts";
 import { conceptGroups, conceptGroupSensitivity, DEFAULT_THRESHOLD, EXPLORE_LABEL } from "./groups";
 import { allItemStats } from "./itemStats";
 import type { ResponseMatrix } from "./matrix";
-import { overlapTable, RELATION_LABEL, type RelationLike } from "./relations";
 
 export type FactKind =
   | "attempts"
@@ -19,17 +18,7 @@ export type FactKind =
   | "concept-group"
   | "group-sensitivity"
   | "untagged"
-  | "overlap"
-  | "saved-group"
-  // 서술형 (src/lib/essay/facts.ts, 확정 점수만)
-  | "essay-confirmation"
-  | "essay-final-source"
-  | "essay-concept-rate"
-  | "essay-concept-extreme"
-  | "essay-criterion-dist"
-  | "essay-criterion-extreme"
-  | "essay-ai-agreement"
-  | "essay-submission-flags";
+  | "saved-group";
 
 export interface Fact {
   /** F01, F02, … (입력이 같으면 같은 순서) */
@@ -50,7 +39,7 @@ export interface SavedGroupsView {
   groups: { name: string; studentIds: string[] }[];
 }
 
-const MODE_LABEL: Record<string, string> = { concept: "개념별", cluster: EXPLORE_LABEL.cluster, density: EXPLORE_LABEL.density, bundle: "개념 묶음", none: "그룹화 안 함" };
+const MODE_LABEL: Record<string, string> = { concept: "개념별", cluster: EXPLORE_LABEL.cluster, density: EXPLORE_LABEL.density, none: "그룹화 안 함" };
 
 /** 정답률이 이 값보다 낮은 문항을 사실로 올린다(최대 3개) */
 const LOW_FACILITY = 0.6;
@@ -63,7 +52,6 @@ export function buildAnalysisFacts(
   m: ResponseMatrix,
   q: QMatrix,
   concepts: Concept[],
-  relations: RelationLike[],
   saved: SavedGroupsView | null,
   threshold = DEFAULT_THRESHOLD,
 ): Fact[] {
@@ -129,15 +117,6 @@ export function buildAnalysisFacts(
   // 태그 없는 문항
   const untagged = m.items.filter((i) => (q[i.id] ?? []).length === 0).map((i) => `Q${i.number}`);
   if (untagged.length > 0) add("untagged", `태그 없는 문항 ${untagged.length}개(${untagged.join(", ")}): 개념 집계에서 빠짐`);
-
-  // 확정 관계별 중복 현황 (관계가 맞는지 판단하는 근거가 아님)
-  for (const r of relations) {
-    const t = overlapTable(m, q, concepts, r.from, r.to, threshold);
-    const shared = t.sharedItemIds.length > 0 ? `, ${t.sharedItemIds.map((id) => `Q${num.get(id)}`).join("·")}는 두 개념에 함께 태그됨` : "";
-    const a = name.get(r.from);
-    const b = name.get(r.to);
-    add("overlap", `${a}–${b}(교수 확정 ${RELATION_LABEL[r.type]} 관계) 보충 대상 겹침: 둘 다 ${t.both}명, ${a}만 ${t.aOnly}명, ${b}만 ${t.bOnly}명, 둘 다 아님 ${t.neither}명(응시 ${t.n}명 중${shared})`, t.both, t.n);
-  }
 
   // 저장된 교수 그룹안 (계산 그룹과 다른 사실)
   if (saved) {

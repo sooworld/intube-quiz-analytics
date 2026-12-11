@@ -1,6 +1,6 @@
 "use client";
-// 글별 근거 프로필 (bc-methodology.md T5, b0-prereg.md §5·§7 S6).
-// 근거 후보 구간의 기록이다. 수준 점수·종합 점수·순위·완성률을 만들지 않는다.
+// 글별 근거 (bc-methodology.md T4, b0-prereg.md §5·§7 S6). 글마다 하위 논점 배정과 그 근거 문장을 보인다(U24).
+// 근거 후보 구간의 기록이다. 점수·순위를 만들지 않는다.
 // 교수가 먼저 배정할 수 있다(분석 전에도). 확정 칸의 기본값은 도구 제안이 아니라 "선택 안 함"이다(Codex 구현 검토 7).
 // 도구 제안은 그대로 두고, 교수 확정은 따로 저장하며 바꾼 이력을 남긴다. 검토 필요(S6) 글은 자동 설명 전체를 접는다(검토 1).
 import Link from "next/link";
@@ -8,11 +8,12 @@ import { useEffect, useState } from "react";
 import { AiRunStatus } from "@/components/ai/AiRunStatus";
 import { InfoTip } from "@/components/moodle/InfoTip";
 import { CaveatNote } from "@/components/moodle/PageParts";
-import { forumProfileTask, mergeProfileResults, splitProfileInput, type ForumProfileInput, RUBRIC_STATE_LABEL, type ValidatedPostProfile } from "@/lib/ai/tasks/forumProfile";
+import { forumProfileTask, mergeProfileResults, splitProfileInput, type ForumProfileInput, type ValidatedPostProfile } from "@/lib/ai/tasks/forumProfile";
 
 import { useDraftRun } from "@/lib/ai/useDraftRun";
+import type { Candidate } from "@/lib/forum/analysis";
 import { decide, MAX_SECONDARY, type AssignmentValue } from "@/lib/forum/state";
-import { RESPONSE_FUNCTION_LABEL, SPECIAL_TARGET_LABEL, type AssignmentTarget, type ForumDataset, type ForumPost } from "@/lib/forum/types";
+import { SPECIAL_TARGET_LABEL, type AssignmentTarget, type ForumDataset, type ForumPost } from "@/lib/forum/types";
 import { formatDateTime } from "@/lib/format";
 import { useForum } from "@/lib/state/ForumContext";
 import { Highlighted, qText, targetLabel, ToolLabel } from "./parts";
@@ -33,7 +34,7 @@ function show(v: AssignmentValue | null): string {
 
 export function PostEvidence() {
   const d = useDiscussion();
-  const { ds, ready, profile, finals, hints, overlaps } = d;
+  const { ds, ready, profile, finals, hints } = d;
   // 실제 모델은 글을 PROFILE_BATCH개씩 나눠 부른다(2026-11-26 LG 실연에서 한 번에 18개는 시간 초과)
   const run = useDraftRun(forumProfileTask, { quizId: ds.forum.id, dataVersion: ds.dataVersion, addDraft: d.addDraft }, PROFILE_SPLIT);
   const [filter, setFilter] = useState<Filter>("all");
@@ -78,7 +79,7 @@ export function PostEvidence() {
           글별 근거
           <InfoTip label="글별 근거">
             <span>
-              분석 전에도 글마다 직접 배정할 수 있습니다. 분석을 실행하면 도구가 하위 논점 배정, 답글 기능, 루브릭 기준별 근거 후보 문장을 붙입니다. <strong>구간 확인</strong>은 그 기준과 관련된 문장이 있다는 뜻일 뿐, 기준을 충족했다는 뜻이 아닙니다. 점수와 순위는 만들지 않습니다.
+              분석 전에도 글마다 직접 배정할 수 있습니다. 분석을 실행하면 도구가 하위 논점 배정과 그 근거 문장을 붙입니다. 점수와 순위는 만들지 않습니다.
             </span>
           </InfoTip>
         </h2>
@@ -121,8 +122,7 @@ export function PostEvidence() {
           prof={byPost.get(p.id)}
           draftId={profile?.draftId ?? null}
           provider={profile?.provider ?? null}
-          lexical={profile ? (hints[p.id]?.candidates ?? []) : []}
-          overlapWith={profile ? overlaps.filter((o) => o.a === p.id || o.b === p.id).map((o) => (o.a === p.id ? o.b : o.a)) : []}
+          lexical={profile ? (hints[p.id] ?? []) : []}
           hideFirst={hideFirst}
         />
       ))}
@@ -136,7 +136,6 @@ function PostCard({
   draftId,
   provider,
   lexical,
-  overlapWith,
   hideFirst,
 }: {
   hideFirst: boolean;
@@ -144,8 +143,7 @@ function PostCard({
   prof: ValidatedPostProfile | undefined;
   draftId: string | null;
   provider: string | null;
-  lexical: { qId: string; cosine: number }[];
-  overlapWith: string[];
+  lexical: Candidate[];
 }) {
   const d = useForum();
   const { ds } = d;
@@ -154,7 +152,6 @@ function PostCard({
   const proposal = review ? null : valueOf(prof);
   const [primary, setPrimary] = useState<AssignmentTarget | "">(decision?.primary ?? "");
   const [secondary, setSecondary] = useState<string[]>(decision?.secondary ?? []);
-  const [focusCrit, setFocusCrit] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
   const toolVisible = !!prof && (!hideFirst || !!decision || revealed);
   const parent = post.parentId ? ds.posts.find((x) => x.id === post.parentId) : null;
@@ -165,8 +162,6 @@ function PostCard({
 
   const spans: { span: [number, number]; cls: string; label: string }[] = [];
   if (prof?.primarySpan && !review && toolVisible) spans.push({ span: prof.primarySpan, cls: "hl-0", label: "배정 근거" });
-  const fc = prof?.rubric.find((r) => r.criterionId === focusCrit);
-  if (fc?.span && !review && toolVisible) spans.push({ span: fc.span, cls: "hl-1", label: ds.rubric.find((c) => c.id === fc.criterionId)?.name ?? "" });
 
   const save = (v: AssignmentValue | null) => d.updateAssignments((s) => decide(s, post.id, v, valueOf(prof), draftId, new Date().toISOString(), prof ? toolVisible : undefined));
 
@@ -181,44 +176,7 @@ function PostCard({
             {outsideTop2 ? <span className="badge" style={{ marginLeft: "0.25rem" }}>제안이 어휘 후보 밖</span> : null}
           </p>
         ) : null}
-        {prof.notInWork.length > 0 ? <p className="pe-quote">작품에서 그대로 찾지 못한 인용: {prof.notInWork.map((q) => `“${q}”`).join(", ")} <span className="muted">(바꿔 쓴 말·다른 작품일 수 있음)</span></p> : null}
         {prof.notes.length > 0 ? <p className="pe-quote">규칙: {prof.notes.join(" · ")}</p> : null}
-      </div>
-      <div>
-        <h3>답글 기능</h3>
-        <p className="small" style={{ margin: 0 }}>
-          {RESPONSE_FUNCTION_LABEL[prof.function]}
-          {prof.respondsTo ? ` → ${prof.respondsTo}` : ""}
-        </p>
-      </div>
-      <div>
-        <h3>
-          루브릭 근거 후보
-          <InfoTip label="루브릭 근거 후보">
-            <span>문장을 누르면 글에서 그 구간을 강조합니다. 구간이 있다는 것과 그 구간이 기준에 맞는다는 것은 다릅니다.</span>
-          </InfoTip>
-        </h3>
-        <ul className="pe-rubric">
-          {prof.rubric.map((r) => {
-            const c = ds.rubric.find((x) => x.id === r.criterionId);
-            return (
-              <li key={r.criterionId}>
-                <span title={c?.description}>{c?.name}</span>
-                <span>
-                  <span className="small">{RUBRIC_STATE_LABEL[r.state]}</span>
-                  {r.quote ? (
-                    <span className="pe-quote">
-                      {" "}
-                      <button type="button" aria-pressed={focusCrit === r.criterionId} onClick={() => setFocusCrit(focusCrit === r.criterionId ? null : r.criterionId)}>
-                        “{r.quote}”
-                      </button>
-                    </span>
-                  ) : null}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
       </div>
     </div>
   ) : null;
@@ -231,8 +189,6 @@ function PostCard({
         <span>{post.id} · {formatDateTime(post.createdAt)}</span>
         {parent ? <span>· {parent.author}({parent.id})에게 답글</span> : null}
         {toolVisible && prof?.flags.includes("injection-suspected") ? <span className="badge badge-danger">글 속 지시문 의심</span> : null}
-        {toolVisible && prof?.flags.includes("not-in-work") ? <span className="badge badge-warn">작품에서 그대로 찾지 못한 인용</span> : null}
-        {toolVisible && overlapWith.length > 0 ? <span className="badge badge-warn">표현 중복 후보(어휘 기준): {overlapWith.join(", ")}</span> : null}
         {decision ? <span className="badge badge-ok">교수 확정: {show(decision)}{decision.sawProposal === false ? " · 제안 보기 전" : ""}</span> : null}
       </div>
       <div className="fp-body">

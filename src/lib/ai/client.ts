@@ -1,16 +1,11 @@
 // AI 작업 실행의 진입점 (계획 T1). 제공자 선택, 실행 전 차단, 타임아웃·취소, 형식 오류 1회 재시도, 검증.
-import type { EssayItem } from "../types";
 import { blockReason } from "./capabilities";
-import { hashString } from "./hash";
-import { PROMPT_VERSION, SCHEMA_VERSION } from "./prompt";
 import { anthropicGenerate } from "./providers/anthropic";
 import { geminiGenerate } from "./providers/gemini";
 import type { FetchLike } from "./providers/http";
 import { openaiGenerate } from "./providers/openai";
 import { MOCK_MODEL, type AiTask, type GenerateRequest, type GenerateResult, type TokenUsage } from "./task";
-import { essayGradeTask } from "./tasks/essayGrade";
-import { AiError, type ProviderConfig, type ProviderId, type StoredSuggestion } from "./types";
-import { emptySuggestion, VALIDATOR_VERSION } from "./validate";
+import { AiError, type ProviderConfig, type ProviderId } from "./types";
 import { AI_TIMEOUT_MS } from "./wait";
 
 export interface RunOptions {
@@ -110,57 +105,11 @@ export async function runTask<I, V>(task: AiTask<I, V>, input: I, opts: RunOptio
   }
 }
 
-// ── 서술형 채점 제안 (저장 형식 StoredSuggestion은 §6 계약 그대로) ──
-
-export interface SuggestOptions extends RunOptions {
-  item: EssayItem;
-  /** null이면 무응답 */
-  essay: string | null;
-  /** 테스트용 */
-  now?: () => Date;
-}
-
-/** 문항·루브릭 내용 해시: 루브릭이 바뀌면 이전 제안과 구분된다 */
-export function itemHash(item: EssayItem): string {
-  return hashString(JSON.stringify({ stem: item.stem, context: item.context ?? "", rubric: item.rubric, charLimit: item.charLimit, maxScore: item.maxScore }));
-}
-
-/** 같은 입력이면 같은 값. 키는 넣지 않는다 */
-export function suggestionInputHash(config: ProviderConfig, item: EssayItem, essay: string | null): string {
-  return hashString(
-    JSON.stringify([config.provider, config.model, config.provider === "openai" ? (config.baseUrl ?? "") : "", PROMPT_VERSION, SCHEMA_VERSION, itemHash(item), essay ?? null]),
-  );
-}
-
 let counter = 0;
 /** 기록 id. 시각 + 순번 + 난수 */
 export function newId(prefix: string, now: Date): string {
   counter = (counter + 1) % 1e6;
   return `${prefix}-${now.getTime().toString(36)}-${counter.toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
-}
-
-/**
- * 제안 한 건을 만든다. 실패하면 AiError를 던진다.
- * 무응답은 키 검사·모델 호출 전에 모든 기준 0 제안을 만든다.
- */
-export async function requestSuggestion(opts: SuggestOptions): Promise<StoredSuggestion> {
-  const now = opts.now ?? (() => new Date());
-  const { config, item, essay } = opts;
-  const base = {
-    provider: config.provider,
-    model: config.provider === "mock" ? MOCK_MODEL : config.model,
-    promptVersion: PROMPT_VERSION,
-    schemaVersion: SCHEMA_VERSION,
-    validatorVersion: VALIDATOR_VERSION,
-    inputHash: suggestionInputHash(config, item, essay),
-  };
-  if (essay === null || essay.trim() === "") {
-    const t = now();
-    return { suggestionId: newId("sg", t), ...base, createdAt: t.toISOString(), result: emptySuggestion(item) };
-  }
-  const run = await runTask(essayGradeTask, { item, essay }, opts);
-  const t = now();
-  return { suggestionId: newId("sg", t), ...base, createdAt: t.toISOString(), result: run.result };
 }
 
 /**

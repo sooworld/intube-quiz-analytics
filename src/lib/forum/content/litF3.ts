@@ -1,5 +1,5 @@
-// C형(해석) 토론 합성 자료 — LIT201 3주차 토론. 과제·목표·하위 논점·체크표는 docs/forum-claim-map/b0-prereg.md에서 고정했다.
-// 글은 설계자가 쓴 합성 글이다(실패 탐색 전용). 사람 글로 보고하지 않는다. 설계자 의도 라벨은 scripts/forum-bc/gold.ts에 따로 둔다.
+// C형(해석) 토론 합성 자료 — LIT201 3주차 토론. 과제·목표·하위 논점은 docs/forum-claim-map/b0-prereg.md에서 고정했다.
+// 글은 설계자가 쓴 합성 글이다(실패 탐색 전용). 사람 글로 보고하지 않는다.
 // 작품: 김소월 「진달래꽃」 (1925년 시집 『진달래꽃』, 작가 1934년 작고, 국내 저작권 보호 기간 만료로 판단 — 실제 도입 전 법무 확인).
 import { SYLLABUS_LIT201 } from "../../syllabus/content/lit201";
 import { forumObjectives, sectionTitle } from "../../syllabus/resolve";
@@ -45,10 +45,10 @@ export const FORUM_LIT_F3: ForumDataset = {
   // 목표는 강의계획서(LIT201)에서 꺼낸다. 문장은 b0-prereg.md §2에서 고정한 그대로다(tests/syllabus-links.test.ts가 고정)
   objectives: forumObjectives(SYLLABUS_LIT201, { O1: "w3-form", O2: "w3-irony", O3: "w3-context", O4: "g-interpret", O5: "g-dialog" }),
   subQuestions: [
-    { id: "Q1", text: "화자는 떠나는 임을 정말 \"고이 보내 드리\"는가? \"죽어도 아니 눈물 흘리우리다\"는 진심인가, 반어인가?", importance: "상", plannedShare: 0.35 },
-    { id: "Q2", text: "\"사뿐히 즈려밟고 가시옵소서\"에서 꽃을 밟고 가라는 말은 무엇을 뜻하는가?", importance: "상", plannedShare: 0.3 },
-    { id: "Q3", text: "1연과 4연이 거의 같은 말로 되풀이되는 구조는 화자의 태도에 대해 무엇을 보여 주는가?", importance: "중", plannedShare: 0.2 },
-    { id: "Q4", text: "다른 사람의 해석 하나를 골라, 그 해석이 기대는 구절을 확인하고 동의하거나 반박해 보자", importance: "중", plannedShare: 0.15 },
+    { id: "Q1", text: "화자는 떠나는 임을 정말 \"고이 보내 드리\"는가? \"죽어도 아니 눈물 흘리우리다\"는 진심인가, 반어인가?" },
+    { id: "Q2", text: "\"사뿐히 즈려밟고 가시옵소서\"에서 꽃을 밟고 가라는 말은 무엇을 뜻하는가?" },
+    { id: "Q3", text: "1연과 4연이 거의 같은 말로 되풀이되는 구조는 화자의 태도에 대해 무엇을 보여 주는가?" },
+    { id: "Q4", text: "다른 사람의 해석 하나를 골라, 그 해석이 기대는 구절을 확인하고 동의하거나 반박해 보자" },
   ],
   work: {
     title: "진달래꽃",
@@ -189,24 +189,7 @@ export const FORUM_LIT_F3: ForumDataset = {
       text: "다음 주 발표 조 편성은 어디에서 확인하나요? 공지 게시판에는 아직 안 올라온 것 같습니다.",
     },
   ],
-  rubric: [
-    { id: "c-passage", name: "구절 근거", description: "작품에 실제로 있는 구절을 근거로 드는가 (작품 원문과 대조)" },
-    { id: "c-claim", name: "해석 주장", description: "화자의 태도나 구절의 뜻에 대한 자기 해석이 드러나는가" },
-    { id: "c-link", name: "연결 이유", description: "구절이 왜 그 해석을 받치는지 설명하는가" },
-    { id: "c-dialog", name: "다른 해석과의 대화", description: "다른 해석을 옮기고 인정·반박·종합하는가" },
-  ],
-  commonRequirements: { O4: "required", O5: "required" },
-  exampleChecklist: {
-    "O1|Q1": "required",
-    "O1|Q2": "optional",
-    "O1|Q3": "required",
-    "O2|Q1": "required",
-    "O2|Q2": "optional",
-    "O3|Q1": "optional",
-    "O4|Q4": "optional",
-    "O5|Q4": "required",
-  },
-  // Mock 단서: 목표·Q 문장의 명사구를 기계적으로 옮겼다(설계자 체크표나 글에 맞춰 고르지 않음). 규칙 기반이라 틀리는 곳이 그대로 드러난다.
+  // Mock 단서: Q 문장의 명사구를 기계적으로 옮겼다(글에 맞춰 고르지 않음). 규칙 기반이라 틀리는 곳이 그대로 드러난다.
   mock: {
     topic: ["진달래", "화자", "임을", "임이", "이 시", "구절", "꽃", "이별", "눈물", "1연", "2연", "3연", "4연"],
     questions: {
@@ -214,19 +197,6 @@ export const FORUM_LIT_F3: ForumDataset = {
       Q2: ["즈려밟", "꽃을 밟", "밟고 가"],
       Q3: ["1연과 4연", "되풀이", "구조"],
       Q4: ["다른 사람의 해석", "해석이 기대는", "동의하거나 반박"],
-    },
-    objectives: {
-      O1: { strong: ["반복", "종결어미", "높임"], weak: ["형식", "태도"] },
-      O2: { strong: ["반어"], weak: ["구절"] },
-      O3: { strong: ["민요조", "율격", "정한", "전통"], weak: ["1920년대", "맥락"] },
-      O4: { strong: ["구절", "근거"], weak: ["해석", "연결"] },
-      O5: { strong: ["다른 해석", "다른 사람의 해석", "인정", "반박"], weak: ["옮기"] },
-    },
-    rubric: {
-      "c-passage": [],
-      "c-claim": ["읽습니다", "봅니다", "생각합니다", "읽힙니다", "읽었습니다", "의미"],
-      "c-link": ["때문", "그래서", "라는 점", "보면"],
-      "c-dialog": ["님은", "님 해석", "다른 해석", "하셨는데", "동의"],
     },
   },
   provenance: "합성 글 (설계자가 쓴 가상 토론, 실패 탐색 전용). 실제 학생 글이 아닙니다.",

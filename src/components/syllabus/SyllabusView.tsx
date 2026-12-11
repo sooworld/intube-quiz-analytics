@@ -8,7 +8,7 @@ import type { Syllabus, SyllabusItem } from "@/lib/syllabus/types";
 import type { SyllabusUse } from "@/lib/syllabus/usage";
 import type { Course } from "@/lib/types";
 
-const USE_KIND: Record<SyllabusUse["kind"], string> = { "quiz-item": "퀴즈 문항", "essay-criterion": "서술형 기준", "forum-objective": "토론 목표" };
+const USE_KIND: Record<SyllabusUse["kind"], string> = { "quiz-item": "퀴즈 문항", "forum-objective": "토론 목표" };
 
 /** 같은 활동의 쓰는 곳을 한 줄로 묶는다 (예: 5주차 퀴즈 · 6번 문항, 7번 문항) */
 function groupUses(uses: SyllabusUse[]) {
@@ -88,7 +88,7 @@ export function SyllabusView({ syl, course, usage, extraTabs }: { syl: Syllabus;
 
       <div className="alert alert-warning" role="note">
         <p>
-          <span className="badge badge-demo">가상</span> {syl.provenance} 퀴즈·서술형·토론이 쓰는 개념 이름·설명과 목표 문장은 이 계획서에서 나옵니다. 계획서를 활동에서 거꾸로 만들었으므로, 계획서와 활동이 잘 맞아 보이는 것은 근거가 아닙니다.
+          <span className="badge badge-demo">가상</span> {syl.provenance} 퀴즈·토론이 쓰는 개념 이름·설명과 목표 문장은 이 계획서에서 나옵니다. 계획서를 활동에서 거꾸로 만들었으므로, 계획서와 활동이 잘 맞아 보이는 것은 근거가 아닙니다.
         </p>
       </div>
 
@@ -172,7 +172,7 @@ export function SyllabusView({ syl, course, usage, extraTabs }: { syl: Syllabus;
 
         <section className="card" aria-labelledby="syl-concepts">
           <h2 className="card-title" id="syl-concepts">학습 개념</h2>
-          <p className="card-sub">퀴즈 문항의 개념 태그와 서술형 루브릭 기준이 가리키는 항목입니다.</p>
+          <p className="card-sub">퀴즈 문항의 개념 태그가 가리키는 항목입니다.</p>
           <div className="syl-items">
             {syl.concepts.map((c) => (
               <ItemCard key={c.id} syl={syl} item={item(c.id)} uses={usage[c.id] ?? []} />
@@ -183,7 +183,7 @@ export function SyllabusView({ syl, course, usage, extraTabs }: { syl: Syllabus;
         {weekly.length > 0 ? (
           <section className="card" aria-labelledby="syl-objectives">
             <h2 className="card-title" id="syl-objectives">주차 학습 목표</h2>
-            <p className="card-sub">토론의 목표가 가리키는 항목입니다. 토론의 하위 논점이 어느 목표를 요구하는지는 교수가 설계 지도에서 판정합니다.</p>
+            <p className="card-sub">토론의 목표가 가리키는 항목입니다.</p>
             <div className="syl-items">
               {weekly.map((o) => (
                 <ItemCard key={o.id} syl={syl} item={item(o.id)} uses={usage[o.id] ?? []} />

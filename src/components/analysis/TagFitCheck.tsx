@@ -13,7 +13,7 @@ import {
   type GroupMean,
 } from "@/lib/analysis/tagFit";
 import { useQuiz } from "@/lib/state/QuizContext";
-import type { Item, QMatrix } from "@/lib/types";
+import type { Concept, Item, QMatrix } from "@/lib/types";
 
 /** 소수 둘째 자리. 음수는 유니코드 마이너스로 표기한다. null이면 "계산 불가" */
 function r2(v: number | null): string {
@@ -35,8 +35,11 @@ function GroupValue({ g }: { g: GroupMean }) {
  * 탐색: 공유 태그가 있는 문항끼리 더 함께 움직이는가 (D7).
  * phi와 2×2는 응답만으로 계산하고, 묶음 값만 편집 중 태그(draft)를 따른다.
  */
-export function TagFitCheck({ draft }: { draft: QMatrix }) {
-  const { m, concepts, conceptById, defaultQ } = useQuiz();
+export function TagFitCheck({ draft, concepts: editing }: { draft: QMatrix; concepts?: Concept[] }) {
+  const ctx = useQuiz();
+  const { m, conceptById, defaultQ } = ctx;
+  // 편집 중인 열(계획서에서 더한 개념 포함). 없으면 저장된 열
+  const concepts = editing ?? ctx.concepts;
   const phi = useMemo(() => phiMatrix(m), [m]);
   const contrast = useMemo(() => tagContrast(phi, m.items, draft), [phi, m, draft]);
   const loo = useMemo(() => looContrast(m, draft), [m, draft]);

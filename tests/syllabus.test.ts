@@ -1,21 +1,21 @@
 // 강의계획서 계약·내용 검사 (docs/decisions.md U19, 계획 P1). 계획서는 가상이고 기존 활동에서 거꾸로 만들었다.
 import { describe, expect, it } from "vitest";
-import { getCourses, getDataset, getEssayDataset, getForum } from "@/lib/data";
+import { getCourses, getDataset, getForum } from "@/lib/data";
 import { forumIdList } from "@/lib/forum/registry";
-import { detailSentences, syllabusItem } from "@/lib/syllabus/resolve";
+import { syllabusItem } from "@/lib/syllabus/resolve";
 import { getSyllabus, syllabusCourseIds } from "@/lib/syllabus/registry";
 import type { Syllabus } from "@/lib/syllabus/types";
 
 const courses = getCourses();
 const syllabi = syllabusCourseIds().map((id) => getSyllabus(id)!);
 
-/** 강좌의 퀴즈·서술형·토론 데이터셋 (주차와 개념 목록) */
+/** 강좌의 퀴즈 데이터셋 (주차와 개념 목록) */
 function assessedConcepts(courseId: string): { activity: string; week: number; conceptIds: string[] }[] {
   const course = courses.find((c) => c.id === courseId)!;
   const out: { activity: string; week: number; conceptIds: string[] }[] = [];
   for (const s of course.sections)
     for (const a of s.activities) {
-      const q = getDataset(a.id)?.quiz ?? getEssayDataset(a.id)?.quiz;
+      const q = getDataset(a.id)?.quiz;
       if (q) out.push({ activity: a.id, week: q.sectionNumber, conceptIds: q.concepts.map((c) => c.id) });
     }
   return out;
@@ -63,11 +63,11 @@ describe("강의계획서 계약", () => {
 
   it.each(syllabi.map((s) => [s.courseId, s] as [string, Syllabus]))("%s: 가상 표시와 상세가 있다", (_, syl) => {
     expect(syl.provenance).toMatch(/가상/);
-    for (const c of syl.concepts) expect(detailSentences(c.detail).length, c.id).toBeGreaterThan(0);
-    for (const o of syl.objectives) expect(detailSentences(o.detail).length, o.id).toBeGreaterThan(0);
+    for (const c of syl.concepts) expect(c.detail.trim(), c.id).not.toBe("");
+    for (const o of syl.objectives) expect(o.detail.trim(), o.id).not.toBe("");
   });
 
-  it("배운 뒤에 평가한다: 퀴즈·서술형이 쓰는 개념은 평가 주차 이하에 배운다", () => {
+  it("배운 뒤에 평가한다: 퀴즈가 쓰는 개념은 평가 주차 이하에 배운다", () => {
     for (const syl of syllabi)
       for (const a of assessedConcepts(syl.courseId))
         for (const cid of a.conceptIds) {
@@ -83,15 +83,10 @@ describe("강의계획서 계약", () => {
     expect(syllabusItem(syl, "w5-recsys")?.type).toBe("objective");
     expect(syllabusItem(syl, "nope")).toBeNull();
   });
-
-  it("detailSentences는 문장 끝에서 자르고 빈 문장을 버린다", () => {
-    expect(detailSentences("가를 한다. 나를 한다?  다를 한다! ")).toEqual(["가를 한다.", "나를 한다?", "다를 한다!"]);
-    expect(detailSentences("")).toEqual([]);
-  });
 });
 
 // ── 누설 검사 (계획 S5) ───────────────────────────────────────────────────
-// 계획서를 활동에서 거꾸로 만들었으므로, 상세가 문항·토론 문장을 베끼면 계획서 기반 연관도·AI 초안이 저절로 좋아 보인다.
+// 계획서를 활동에서 거꾸로 만들었으므로, 상세가 문항·토론 문장을 베끼면 계획서 기반 AI 초안이 저절로 좋아 보인다.
 // 실패: 문항·논점 번호 표기, 활동 원문과 15자 이상 연속 일치. 보고만(LEAK_REPORT=1): 8–14자 일치.
 
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -103,13 +98,11 @@ function activityTexts(courseId: string): string[] {
     for (const a of s.activities) {
       const q = getDataset(a.id)?.quiz;
       if (q) for (const it of q.items) texts.push(it.stem, ...(it.options ?? []).map((o) => o.text));
-      const e = getEssayDataset(a.id)?.quiz;
-      if (e) for (const it of e.items) texts.push(it.stem, it.context ?? "", ...it.rubric.flatMap((c) => [c.name, ...c.levels.map((l) => l.descriptor)]));
     }
   for (const id of forumIdList()) {
     const f = getForum(id)!;
     if (f.forum.courseId !== courseId) continue;
-    texts.push(f.forum.topic, f.forum.intro, ...f.subQuestions.map((q) => q.text), ...f.rubric.map((r) => r.description));
+    texts.push(f.forum.topic, f.forum.intro, ...f.subQuestions.map((q) => q.text));
     if (f.work) texts.push(...f.work.stanzas.flat());
   }
   return texts.map(squash).filter(Boolean);

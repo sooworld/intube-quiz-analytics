@@ -50,14 +50,6 @@ export function forumObjectives(syl: Syllabus, refs: Record<string, string>): Fo
   });
 }
 
-/** 상세를 문장 단위로 쪼갠다(연관도 근거 후보). 마침표·물음표·느낌표 뒤 공백에서 자른다 */
-export function detailSentences(detail: string): string[] {
-  return detail
-    .split(/(?<=[.?!])\s+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
-}
-
 /** "5주차", "2·3주차", "강좌 전체" */
 export function scopeLabel(scope: SyllabusScope | { kind: "weeks"; weeks: number[] }): string {
   if (scope.kind === "course") return "강좌 전체";

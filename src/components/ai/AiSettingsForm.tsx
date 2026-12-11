@@ -1,6 +1,5 @@
 "use client";
 // 현재 브라우저의 개인 키 설정 (계획 T4). 키는 화면 상태에 두지 않고 저장소에서만 다룬다.
-import Link from "next/link";
 import { useRef, useState } from "react";
 import { InfoTip } from "@/components/moodle/InfoTip";
 import { blockReason, CAPABILITIES } from "@/lib/ai/capabilities";
@@ -41,7 +40,7 @@ export function AiSettingsForm() {
   /** 모델 목록 불러오기 = 연결 확인(생성 비용 없음) */
   const testConnection = async () => {
     const cfg = store().getConfig();
-    // 연결 확인도 키를 보내므로 채점 요청과 같은 차단 규칙(키 없음, http 외부 주소 등)을 거친다
+    // 연결 확인도 키를 보내므로 AI 작업 요청과 같은 차단 규칙(키 없음, http 외부 주소 등)을 거친다
     const blocked = blockReason(cfg, window.location.protocol, "list-models");
     if (blocked) {
       setCheck({ ok: false, text: blocked.message });
@@ -151,7 +150,7 @@ export function AiSettingsForm() {
             <h2 className="card-title" id="ai-key">
               2. 키
               <InfoTip label="키 보관">
-                <span>키는 localStorage·채점 기록·오류 메시지·화면 어디에도 남기지 않습니다. 제공자를 바꾸면 지워집니다.</span>
+                <span>키는 localStorage·AI 초안 기록·오류 메시지·화면 어디에도 남기지 않습니다. 제공자를 바꾸면 지워집니다.</span>
               </InfoTip>
             </h2>
             <p>
@@ -242,12 +241,6 @@ export function AiSettingsForm() {
       )}
 
       <TaskModelTable models={models} />
-
-      <p>
-        <Link className="btn btn-primary" href="/essay/quiz-w5e/grading/">
-          서술형 채점 화면으로
-        </Link>
-      </p>
     </div>
   );
 }

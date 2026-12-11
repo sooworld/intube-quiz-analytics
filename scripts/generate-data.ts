@@ -219,7 +219,6 @@ const course: Course = {
       activities: [
         { id: "p5", type: "page", name: "강의 자료: 그래프 탐색과 최단 경로" },
         { id: "quiz-w5", type: "quiz", name: "5주차 퀴즈: 복잡도와 그래프 탐색 기초", href: "/quiz/quiz-w5/" },
-        { id: "quiz-w5e", type: "quiz", name: "5주차 서술형 퀴즈: 알고리즘 분석과 설계", href: "/essay/quiz-w5e/" },
         { id: "f5", type: "forum", name: "5주차 토론: 추천 알고리즘과 필터 버블", href: "/forum/f5/" },
       ],
     },

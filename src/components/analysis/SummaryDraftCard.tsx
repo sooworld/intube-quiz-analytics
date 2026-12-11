@@ -66,12 +66,12 @@ function plainText(sections: { heading: string; sentences: string[] }[], facts: 
   return sections.map((s) => [`[${s.heading}]`, ...s.sentences.map((t) => `- ${renderPlain(t, facts)}`)].join("\n")).join("\n\n");
 }
 
-/** 객관식 퀴즈 분석 화면용: 응답 행렬·태그·확정 관계·저장 그룹안에서 사실을 만든다 */
+/** 객관식 퀴즈 분석 화면용: 응답 행렬·태그·저장 그룹안에서 사실을 만든다 */
 export function SummaryDraftCard() {
-  const { ds, m, concepts, qmatrix, relations, decision, decisionStale, drafts, addDraft, summaryFinal, saveSummaryFinal, clearSummaryFinal } = useQuiz();
+  const { ds, m, concepts, qmatrix, decision, decisionStale, drafts, addDraft, summaryFinal, saveSummaryFinal, clearSummaryFinal } = useQuiz();
   const facts = useMemo(
-    () => buildAnalysisFacts(m, qmatrix, concepts, relations, decision && !decisionStale ? decision : null),
-    [m, qmatrix, concepts, relations, decision, decisionStale],
+    () => buildAnalysisFacts(m, qmatrix, concepts, decision && !decisionStale ? decision : null),
+    [m, qmatrix, concepts, decision, decisionStale],
   );
   return (
     <SummaryDraftPanel
@@ -100,12 +100,10 @@ export interface SummaryPanelProps {
   summaryFinal: SummaryFinal | null;
   saveSummaryFinal: (f: SummaryFinal) => boolean;
   clearSummaryFinal: () => void;
-  /** 실행하면 안 되는 이유가 있으면 버튼을 막고 보여 준다 */
-  blockedReason?: string | null;
 }
 
-/** 요약 초안 패널 (객관식·서술형 공통). 사실 → AI 문장 → 교수 편집·확정 */
-export function SummaryDraftPanel({ quizId, dataVersion, facts, factsLabel, drafts, addDraft, summaryFinal, saveSummaryFinal, clearSummaryFinal, blockedReason }: SummaryPanelProps) {
+/** 요약 초안 패널. 사실 → AI 문장 → 교수 편집·확정 */
+export function SummaryDraftPanel({ quizId, dataVersion, facts, factsLabel, drafts, addDraft, summaryFinal, saveSummaryFinal, clearSummaryFinal }: SummaryPanelProps) {
   const runner = useDraftRun(analysisSummaryTask, { quizId, dataVersion, addDraft });
   const basis = useMemo(() => analysisSummaryBasis(dataVersion, facts), [dataVersion, facts]);
   const sumDrafts = drafts.filter((d) => d.task === "analysis-summary") as unknown as AiDraft<AnalysisSummaryInput, AnalysisSummaryResult>[];
@@ -176,7 +174,7 @@ export function SummaryDraftPanel({ quizId, dataVersion, facts, factsLabel, draf
         </InfoTip>
       </h2>
       <div className="btn-row">
-        <button type="button" className="btn btn-primary" onClick={request} disabled={runner.busy || !!blockedReason}>
+        <button type="button" className="btn btn-primary" onClick={request} disabled={runner.busy}>
           {runner.busy ? "요약 받는 중…" : sumDrafts.length > 0 ? "새 요약 초안 받기" : "요약 초안 받기"}
         </button>
         {runner.busy ? (
@@ -203,7 +201,6 @@ export function SummaryDraftPanel({ quizId, dataVersion, facts, factsLabel, draf
           </label>
         ) : null}
       </div>
-      {blockedReason ? <p className="small muted">{blockedReason}</p> : null}
       <AiRunStatus busy={runner.busy} wait={runner.wait} error={runner.error} retryable={runner.retryable} idleMessage={message} onRetry={request} />
       {runner.unsaved ? (
         <div className="alert alert-warning" role="alert">

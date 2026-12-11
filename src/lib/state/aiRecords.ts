@@ -1,15 +1,12 @@
 // AI 초안·반영 기록의 저장 계약 (docs/decisions.md §8.2). 순수 함수만 둔다(복원 검증·테스트용).
-// 초안은 불변·누적이고, 확정 기록(태그 출처·관계·요약)은 근거 초안 id를 가리킨다.
-import type { AiTaskId } from "../ai/task";
+// 초안은 불변·누적이고, 확정 기록(태그 출처·요약)은 근거 초안 id를 가리킨다.
+import { AI_TASK_IDS, type AiTaskId } from "../ai/task";
 import type { SuggestionStatus } from "../ai/types";
-import { detectCycle, type RelationType } from "../analysis/relations";
-import type { ConceptId, ItemId } from "../types";
-
-export type DraftTaskId = Exclude<AiTaskId, "essay-grade">;
+import type { ItemId } from "../types";
 
 export interface AiDraft<I = unknown, V extends { status: SuggestionStatus } = { status: SuggestionStatus }> {
   draftId: string;
-  task: DraftTaskId;
+  task: AiTaskId;
   quizId: string;
   dataVersion: string;
   /** 만든 당시의 제공자 id. 지금은 고를 수 없는 제공자(2026-11-11에 뺀 lg 등)일 수 있다 */
@@ -43,32 +40,6 @@ export interface ItemProvenance {
 
 export type QProvenance = Record<ItemId, ItemProvenance>;
 
-export interface ConfirmedRelation {
-  id: string;
-  from: ConceptId;
-  to: ConceptId;
-  type: RelationType;
-  rationale: string;
-  fromItemIds: ItemId[];
-  toItemIds: ItemId[];
-  source: "ai" | "ai-edited" | "manual";
-  basedOnDraftId?: string;
-  confirmedAt: string;
-}
-
-export interface StoredRelations {
-  dataVersion: string;
-  relations: ConfirmedRelation[];
-}
-
-/** 묶음 그룹이 쓴 관계의 스냅숏 (이것이 지금 확정 관계와 다르면 그 그룹안만 재검토) */
-export interface RelationSnapshot {
-  id: string;
-  from: ConceptId;
-  to: ConceptId;
-  type: RelationType;
-}
-
 export interface SummaryFinal {
   dataVersion: string;
   basedOnDraftId: string;
@@ -80,14 +51,13 @@ export interface SummaryFinal {
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const isStr = (x: unknown): x is string => typeof x === "string";
 const isStrArr = (x: unknown): x is string[] => Array.isArray(x) && x.every(isStr);
-const TASKS: DraftTaskId[] = ["tag-draft", "relation-draft", "analysis-summary", "forum-design", "forum-profile", "forum-comment"];
 const STATUSES: SuggestionStatus[] = ["valid", "needs-review", "invalid"];
 
 export function isAiDraft(x: unknown): x is AiDraft {
   if (!isObj(x)) return false;
   return (
     isStr(x.draftId) &&
-    TASKS.includes(x.task as DraftTaskId) &&
+    AI_TASK_IDS.includes(x.task as AiTaskId) &&
     isStr(x.quizId) &&
     isStr(x.dataVersion) &&
     isStr(x.provider) &&
@@ -140,48 +110,6 @@ export function defaultProvenance(itemIds: Iterable<ItemId>): QProvenance {
 export function editedProvenance(p: ItemProvenance | undefined): ItemProvenance {
   if (p && (p.source === "ai" || p.source === "ai-edited")) return { source: "ai-edited", basedOnDraftId: p.basedOnDraftId };
   return { source: "manual" };
-}
-
-export function restoreRelations(raw: unknown, dataVersion: string, conceptIds: Set<string>, itemIds: Set<string>): StoredRelations | null {
-  if (!isObj(raw) || raw.dataVersion !== dataVersion || !Array.isArray(raw.relations)) return null;
-  const relations: ConfirmedRelation[] = [];
-  for (const r of raw.relations) {
-    if (
-      !isObj(r) ||
-      !isStr(r.id) ||
-      !conceptIds.has(r.from as string) ||
-      !conceptIds.has(r.to as string) ||
-      r.from === r.to ||
-      !["prerequisite", "related", "confusable"].includes(r.type as string) ||
-      !isStr(r.rationale) ||
-      !isStrArr(r.fromItemIds) ||
-      !isStrArr(r.toItemIds) ||
-      ![...r.fromItemIds, ...r.toItemIds].every((id) => itemIds.has(id)) ||
-      !["ai", "ai-edited", "manual"].includes(r.source as string) ||
-      (r.basedOnDraftId !== undefined && !isStr(r.basedOnDraftId)) ||
-      !isStr(r.confirmedAt)
-    ) {
-      return null;
-    }
-    relations.push(r as unknown as ConfirmedRelation);
-  }
-  // 저장 규칙: 같은 쌍 중복 없음, 선수 관계 순환 없음
-  const pairs = new Set(relations.map((r) => [r.from, r.to].sort().join("|")));
-  if (pairs.size !== relations.length || detectCycle(relations)) return null;
-  return { dataVersion, relations };
-}
-
-export function relationSnapshot(r: ConfirmedRelation): RelationSnapshot {
-  return { id: r.id, from: r.from, to: r.to, type: r.type };
-}
-
-/** 스냅숏이 지금 확정 관계와 모두 같은지 */
-export function snapshotsCurrent(snaps: RelationSnapshot[], current: ConfirmedRelation[]): boolean {
-  const byId = new Map(current.map((r) => [r.id, r]));
-  return snaps.every((s) => {
-    const r = byId.get(s.id);
-    return !!r && r.from === s.from && r.to === s.to && r.type === s.type;
-  });
 }
 
 export function restoreSummaryFinal(raw: unknown, dataVersion: string): SummaryFinal | null {

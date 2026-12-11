@@ -9,7 +9,7 @@ import { AI_TASK_LABEL, type AiTask, type AiTaskId } from "./task";
 import { aiErrorText, AiError, isRetryable, type SuggestionStatus } from "./types";
 import { useAiSettings } from "./useAiSettings";
 import { waitGuide } from "./wait";
-import type { AiDraft, DraftTaskId } from "../state/aiRecords";
+import type { AiDraft } from "../state/aiRecords";
 
 export interface DraftRunState {
   busy: boolean;
@@ -22,7 +22,7 @@ export interface DraftRunState {
   progress?: { done: number; total: number };
 }
 
-/** 초안을 어느 퀴즈의 저장소에 쌓을지 (객관식은 QuizContext, 서술형은 EssayContext) */
+/** 초안을 어느 퀴즈의 저장소(QuizContext)에 쌓을지 */
 export interface DraftTarget {
   quizId: string;
   dataVersion: string;
@@ -46,7 +46,7 @@ export function taskUsesMock(ai: Pick<AiSettingsSnapshot, "provider" | "tasks">,
   return t ? t.provider === "mock" : ai.provider === "mock";
 }
 
-export function useDraftRun<I, V extends { status: SuggestionStatus }>(task: AiTask<I, V> & { id: DraftTaskId }, target: DraftTarget, splitter?: DraftSplit<I, V>) {
+export function useDraftRun<I, V extends { status: SuggestionStatus }>(task: AiTask<I, V>, target: DraftTarget, splitter?: DraftSplit<I, V>) {
   const { quizId, dataVersion, addDraft } = target;
   const ai = useAiSettings();
   const [state, setState] = useState<DraftRunState>({ busy: false, error: null, retryable: false, unsaved: false });

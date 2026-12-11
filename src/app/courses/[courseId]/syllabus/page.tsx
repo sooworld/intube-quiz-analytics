@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SyllabusView } from "@/components/syllabus/SyllabusView";
-import { essayQuizIds, forumIds, getCourseById, getDataset, getEssayDataset, getForum, quizIds } from "@/lib/data";
+import { forumIds, getCourseById, getDataset, getForum, quizIds } from "@/lib/data";
 import { getSyllabus, syllabusCourseIds } from "@/lib/syllabus/registry";
 import { DEFAULT_COURSE_ID } from "@/lib/syllabus/resolve";
 import { syllabusUsage } from "@/lib/syllabus/usage";
@@ -26,7 +26,6 @@ export default async function SyllabusPage({ params }: { params: Promise<{ cours
   if (!syl || !course) notFound();
   const usage = syllabusUsage(syl, {
     quizzes: quizIds().map((id) => getDataset(id)!),
-    essays: essayQuizIds().map((id) => getEssayDataset(id)!),
     forums: forumIds().map((id) => getForum(id)!),
   });
   return <SyllabusView syl={syl} course={course} usage={usage} extraTabs={courseId === DEFAULT_COURSE_ID ? <li><Link href="/xapi/">xAPI 기록</Link></li> : null} />;

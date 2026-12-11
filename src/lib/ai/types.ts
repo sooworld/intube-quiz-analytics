@@ -1,6 +1,5 @@
-// AI 채점 제안 계층의 공통 타입 (docs/decisions.md §6, 계획 T3).
+// AI 작업 계층의 공통 타입 (docs/decisions.md §8).
 // 이 디렉터리의 함수는 브라우저 API에 기대지 않는 순수 함수로 두어 Moodle 플러그인 명세로 옮길 수 있게 한다.
-import type { RubricLevel } from "../types";
 
 /** 제공자 목록. 이 순서대로 설정 화면에 나온다 */
 export const PROVIDER_IDS = ["mock", "gemini", "anthropic", "openai"] as const;
@@ -19,54 +18,8 @@ export interface ProviderConfig {
   apiKey?: string;
 }
 
-/** 모델이 돌려준(또는 Mock이 만든) 제안 원본. 검증 전에는 믿지 않는다 */
-export interface RawCriterion {
-  criterionId: string;
-  level: number;
-  /** 답안에서 그대로 옮긴 근거 문장. 빈 문자열이면 근거 없음 */
-  evidenceQuote: string;
-  rationale: string;
-}
-
-export interface RawSuggestion {
-  criteria: RawCriterion[];
-  feedbackDraft: string;
-  flags: string[];
-}
-
-/** 모델이 달 수 있는 플래그 */
-export const MODEL_FLAGS = ["off-topic", "injection-suspected", "insufficient-content"] as const;
-export type ModelFlag = (typeof MODEL_FLAGS)[number];
-/** 코드가 다는 플래그 */
-export type SystemFlag = "empty" | "over-limit";
-export type SuggestionFlag = ModelFlag | SystemFlag;
-
+/** 검증 결과. invalid: 구조가 틀렸다(반영 불가), needs-review: 근거를 사람이 봐야 한다, valid: 반영 가능 */
 export type SuggestionStatus = "valid" | "needs-review" | "invalid";
-
-/** quote-in-instruction: 답안 속 채점 지시문을 근거로 인용했다 */
-export type CriterionIssue = "quote-mismatch" | "no-evidence" | "quote-in-instruction";
-
-export interface ValidatedCriterion {
-  criterionId: string;
-  level: RubricLevel;
-  evidenceQuote: string | null;
-  /** 원문에서 근거가 있는 구간 [시작, 끝). 찾지 못하면 null */
-  span: [number, number] | null;
-  rationale: string;
-  issues: CriterionIssue[];
-}
-
-export interface ValidatedSuggestion {
-  status: SuggestionStatus;
-  /** invalid면 비어 있을 수 있다 */
-  criteria: ValidatedCriterion[];
-  /** 코드가 계산한 총점 */
-  total: number;
-  feedbackDraft: string;
-  flags: SuggestionFlag[];
-  /** needs-review·invalid의 이유 (사람이 읽는 문장) */
-  problems: string[];
-}
 
 export type AiErrorKind =
   | "missing-key"
@@ -117,20 +70,6 @@ const RETRYABLE: AiErrorKind[] = ["timeout", "server", "network", "rate-limit", 
 
 export function isRetryable(e: unknown): boolean {
   return e instanceof AiError && RETRYABLE.includes(e.kind);
-}
-
-/** 저장되는 제안 한 건. 만든 뒤에는 고치지 않는다(불변) */
-export interface StoredSuggestion {
-  suggestionId: string;
-  /** 만든 당시의 제공자 id. 지금은 고를 수 없는 제공자(2026-11-11에 뺀 lg 등)일 수 있다 */
-  provider: string;
-  model: string;
-  promptVersion: string;
-  schemaVersion: string;
-  validatorVersion: string;
-  inputHash: string;
-  createdAt: string;
-  result: ValidatedSuggestion;
 }
 
 /** 화면에 보일 오류 문장 (키는 들어 있지 않다) */

@@ -1,17 +1,14 @@
-// AI 작업 공통 계약 (docs/decisions.md §6, §8). 작업마다 프롬프트·출력 스키마·검증기·Mock을 묶는다.
+// AI 작업 공통 계약 (docs/decisions.md §8). 작업마다 프롬프트·출력 스키마·검증기·Mock을 묶는다.
 // 제공자는 작업 내용을 모르고 { system, user, schema }만 전달한다.
 import type { FetchLike } from "./providers/http";
 
-export type AiTaskId = "essay-grade" | "tag-draft" | "relation-draft" | "analysis-summary" | "forum-design" | "forum-profile" | "forum-comment";
+export type AiTaskId = "tag-draft" | "analysis-summary" | "forum-profile" | "forum-comment";
 
-export const AI_TASK_IDS: AiTaskId[] = ["essay-grade", "tag-draft", "relation-draft", "analysis-summary", "forum-design", "forum-profile", "forum-comment"];
+export const AI_TASK_IDS: AiTaskId[] = ["tag-draft", "analysis-summary", "forum-profile", "forum-comment"];
 
 export const AI_TASK_LABEL: Record<AiTaskId, string> = {
-  "essay-grade": "서술형 채점 제안",
   "tag-draft": "개념 태그 초안",
-  "relation-draft": "개념 관계 초안",
   "analysis-summary": "결과 분석 요약 초안",
-  "forum-design": "토론 설계 지도 판정",
   "forum-profile": "토론 글별 근거 찾기",
   "forum-comment": "토론 논의 지도 첨언",
 };

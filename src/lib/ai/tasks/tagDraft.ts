@@ -4,7 +4,7 @@ import { hashString } from "../hash";
 import { INJECTION_PATTERN } from "../injection";
 import { fenceSafe, type AiTask } from "../task";
 import type { SuggestionStatus } from "../types";
-import { charCount, findQuoteSpan } from "../validate";
+import { charCount, findQuoteSpan } from "../text";
 
 export const TAG_LIMITS = { quote: 200, rationale: 300, gapName: 40, gaps: 10 } as const;
 

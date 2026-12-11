@@ -1,5 +1,5 @@
-// B형(논증) 토론 합성 자료 — ALGO101 5주차 토론. 과제·목표·하위 논점·체크표는 docs/forum-claim-map/b0-prereg.md에서 고정했다.
-// 글은 설계자가 쓴 합성 글이다(실패 탐색 전용). 사람 글로 보고하지 않는다. 설계자 라벨은 scripts/forum-bc/gold.ts에 따로 두고 화면에 넣지 않는다.
+// B형(논증) 토론 합성 자료 — ALGO101 5주차 토론. 과제·목표·하위 논점은 docs/forum-claim-map/b0-prereg.md에서 고정했다.
+// 글은 설계자가 쓴 합성 글이다(실패 탐색 전용). 사람 글로 보고하지 않는다.
 import { SYLLABUS_ALGO101 } from "../../syllabus/content/algo101";
 import { forumObjectives } from "../../syllabus/resolve";
 import type { ForumDataset } from "../types";
@@ -21,10 +21,10 @@ export const FORUM_F5: ForumDataset = {
   // 목표는 강의계획서(ALGO101)에서 꺼낸다. 문장은 b0-prereg.md §2에서 고정한 그대로다(tests/syllabus-links.test.ts가 고정)
   objectives: forumObjectives(SYLLABUS_ALGO101, { O1: "w5-recsys", O2: "w5-loop", O3: "w5-metrics", O4: "g-argue", O5: "g-respond" }),
   subQuestions: [
-    { id: "Q1", text: "필터 버블은 실제로 생기는가? 생긴다면 협업 필터링이 후보를 고르는 방식과 클릭이 다시 학습되는 과정 중 어디에서 생기는가?", importance: "상", plannedShare: 0.3 },
-    { id: "Q2", text: "규제한다면 어떤 수단이 적절한가? 알고리즘 공개, 추천 끄기 선택권, 다양성 의무 중 무엇을, 왜?", importance: "상", plannedShare: 0.35 },
-    { id: "Q3", text: "규제에 반대하는 쪽의 가장 강한 근거(비용, 혁신 위축, 검열 우려)는 무엇이고, 어떻게 답하겠는가?", importance: "중", plannedShare: 0.2 },
-    { id: "Q4", text: "규제 대신 설계로 풀 수 있는가? 예: 탐색 비율을 높이거나 결과를 다양하게 재배열하기", importance: "중", plannedShare: 0.15 },
+    { id: "Q1", text: "필터 버블은 실제로 생기는가? 생긴다면 협업 필터링이 후보를 고르는 방식과 클릭이 다시 학습되는 과정 중 어디에서 생기는가?" },
+    { id: "Q2", text: "규제한다면 어떤 수단이 적절한가? 알고리즘 공개, 추천 끄기 선택권, 다양성 의무 중 무엇을, 왜?" },
+    { id: "Q3", text: "규제에 반대하는 쪽의 가장 강한 근거(비용, 혁신 위축, 검열 우려)는 무엇이고, 어떻게 답하겠는가?" },
+    { id: "Q4", text: "규제 대신 설계로 풀 수 있는가? 예: 탐색 비율을 높이거나 결과를 다양하게 재배열하기" },
   ],
   work: null,
   posts: [
@@ -155,25 +155,7 @@ export const FORUM_F5: ForumDataset = {
       text: "서준님 지적을 듣고 생각이 바뀌었습니다. 제가 \"추천을 끌 수 있는 선택권만 주면 충분하다\"고 썼는데, 기본값을 바꾸는 사람이 적다면 선택권은 형식에 그칠 수 있습니다. 그래서 선택권은 유지하되, 처음 기본값을 다양한 쪽으로 정하고 이용자가 원하면 좁힐 수 있게 하는 방식이 두 의견을 합칠 수 있다고 봅니다.",
     },
   ],
-  rubric: [
-    { id: "b-claim", name: "주장", description: "자기 입장이 문장으로 드러나는가" },
-    { id: "b-reason", name: "이유·근거", description: "주장을 받치는 이유나 사례·자료가 있는가" },
-    { id: "b-warrant", name: "보장·조건", description: "근거가 왜 주장을 받치는지, 어떤 조건에서 성립하는지 밝히는가" },
-    { id: "b-rebuttal", name: "반론 처리", description: "예상 반론이나 다른 입장을 다루는가" },
-  ],
-  commonRequirements: { O4: "required", O5: "required" },
-  exampleChecklist: {
-    "O1|Q1": "required",
-    "O1|Q2": "optional",
-    "O1|Q4": "optional",
-    "O2|Q1": "required",
-    "O2|Q2": "optional",
-    "O2|Q4": "optional",
-    "O3|Q4": "optional",
-    "O4|Q3": "optional",
-    "O5|Q3": "optional",
-  },
-  // Mock 단서: 목표·Q 문장의 명사구를 기계적으로 옮겼다(설계자 체크표나 글에 맞춰 고르지 않음). 규칙 기반이라 틀리는 곳이 그대로 드러난다.
+  // Mock 단서: Q 문장의 명사구를 기계적으로 옮겼다(글에 맞춰 고르지 않음). 규칙 기반이라 틀리는 곳이 그대로 드러난다.
   mock: {
     topic: ["추천", "알고리즘", "필터 버블", "규제", "플랫폼", "영상", "화면", "앱"],
     questions: {
@@ -181,19 +163,6 @@ export const FORUM_F5: ForumDataset = {
       Q2: ["규제", "공개", "선택권", "다양성 의무", "끄기"],
       Q3: ["반대", "비용", "혁신", "검열"],
       Q4: ["설계", "탐색 비율", "재배열", "다양하게"],
-    },
-    objectives: {
-      O1: { strong: ["협업 필터링", "그래프 탐색", "이웃"], weak: ["추천 후보", "원리"] },
-      O2: { strong: ["피드백 루프", "학습 데이터"], weak: ["다양성", "노출"] },
-      O3: { strong: ["정확도", "다양성", "참신성", "지표"], weak: ["품질", "충돌"] },
-      O4: { strong: ["이유", "근거", "보장"], weak: ["조건", "논증"] },
-      O5: { strong: ["다른 입장", "응답"], weak: ["옮기"] },
-    },
-    rubric: {
-      "b-claim": ["해야 한다", "봅니다", "생각합니다", "찬성", "반대"],
-      "b-reason": ["때문", "예를 들어", "실제로", "경험", "연구"],
-      "b-warrant": ["만약", "라면", "경우", "조건", "그러면"],
-      "b-rebuttal": ["반론", "물론", "그래도", "동의하기 어렵"],
     },
   },
   provenance: "합성 글 (설계자가 쓴 가상 토론, 실패 탐색 전용). 실제 학생 글이 아닙니다.",

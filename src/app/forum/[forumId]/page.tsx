@@ -76,13 +76,13 @@ export default async function ForumThreadPage({ params }: { params: Promise<{ fo
         <h2 className="card-title" style={{ marginTop: "0.75rem" }}>
           하위 질문
           <InfoTip label="하위 질문">
-            <span>교수가 토론 주제를 나눈 하위 논점입니다. 중요도와 정리 시간 예정 비중은 교수 메모이며, 글 수의 기대 비율이 아닙니다.</span>
+            <span>교수가 토론 주제를 나눈 하위 논점입니다. 논의 지도는 글을 이 논점들에 배정해 셉니다.</span>
           </InfoTip>
         </h2>
         <ol className="q-list">
           {ds.subQuestions.map((q) => (
             <li key={q.id}>
-              <strong>{q.id}</strong> {q.text} <span className="small muted">(중요도 {q.importance} · 정리 시간 예정 {Math.round(q.plannedShare * 100)}%)</span>
+              <strong>{q.id}</strong> {q.text}
             </li>
           ))}
         </ol>

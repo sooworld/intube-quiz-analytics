@@ -1,6 +1,6 @@
 "use client";
 // AI를 기다리는 동안의 안내(경과 시간·제한 시간)와, 실패했을 때의 "다시 시도" 안내.
-// 초안 카드 셋(태그·관계·요약)과 서술형 채점이 같은 문구를 쓰도록 한곳에 둔다.
+// AI 초안 카드(태그·요약)와 토론이 같은 문구를 쓰도록 한곳에 둔다.
 import { useEffect, useState } from "react";
 import { formatSeconds, type WaitGuide } from "@/lib/ai/wait";
 

@@ -1,15 +1,10 @@
 // 활동 ↔ 강의계획서 연결 검사 (docs/decisions.md U19, 계획 P2). 계획서로 옮겨도 기존 산출물·저장값이 그대로인지 본다.
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { forumDesignBasis, type ForumDesignInput } from "@/lib/ai/tasks/forumDesign";
 import { tagDraftBasis, tagDraftInput } from "@/lib/ai/tasks/tagDraft";
-import { getCourseById, getDataset, getEssayDataset, getForum } from "@/lib/data";
+import { getCourseById, getDataset, getForum } from "@/lib/data";
 import { FORUM_F5 } from "@/lib/forum/content/f5";
-import { COURSE_LIT201, FORUM_LIT_F3 } from "@/lib/forum/content/litF3";
-import { designInput } from "@/lib/forum/inputs";
+import { COURSE_LIT201 } from "@/lib/forum/content/litF3";
 import { forumIdList } from "@/lib/forum/registry";
-import { restoreChecklist } from "@/lib/forum/state";
 import { SYLLABUS_ALGO101 } from "@/lib/syllabus/content/algo101";
 import { getSyllabus } from "@/lib/syllabus/registry";
 import {
@@ -28,17 +23,12 @@ import {
 import { syllabusUsage } from "@/lib/syllabus/usage";
 
 const quizW5 = getDataset("quiz-w5")!;
-const quizW5e = getEssayDataset("quiz-w5e")!;
 
-describe("퀴즈·서술형 → 계획서 개념", () => {
-  it.each([quizW5.quiz, quizW5e.quiz].map((q) => [q.id, q] as const))("%s: 개념 이름·설명이 계획서와 같다", (_, quiz) => {
+describe("퀴즈 → 계획서 개념", () => {
+  it("quiz-w5: 개념 이름·설명이 계획서와 같다", () => {
+    const quiz = quizW5.quiz;
     const syl = getSyllabus(quiz.courseId)!;
     expect(quiz.concepts).toEqual(conceptsFrom(syl, quiz.concepts.map((c) => c.id)));
-  });
-
-  it("서술형 루브릭 기준의 개념은 모두 계획서에 있다", () => {
-    const ids = new Set(getSyllabus("algo101")!.concepts.map((c) => c.id));
-    for (const it of quizW5e.quiz.items) for (const c of it.rubric) for (const cid of c.conceptIds) expect(ids.has(cid), `${c.id} → ${cid}`).toBe(true);
   });
 
   it("conceptsFrom은 요청 순서·키 순서를 지키고 없는 개념은 오류다", () => {
@@ -60,8 +50,8 @@ describe("강좌 섹션 제목 → 계획서 주차", () => {
   });
 });
 
-// 토론 목표 문장은 b0-prereg.md §2에서 사전 등록했다. 문장이 바뀌면 같은 id의 의미가 바뀌므로 저장된 교수 체크표가
-// 다른 목표에 붙지 않게 토론 dataVersion을 올려야 한다(restoreChecklist는 dataVersion만 본다). 버전별 문장을 여기에 쌓는다.
+// 토론 목표 문장은 b0-prereg.md §2에서 사전 등록했다. 문장이 바뀌면 같은 id의 의미가 바뀌므로 토론 dataVersion을 올려야 한다.
+// 버전별 문장을 여기에 쌓는다.
 const OBJECTIVE_TEXT_BY_VERSION: Record<string, Record<string, string[]>> = {
   f5: {
     "2026-11-26.1": [
@@ -106,42 +96,25 @@ describe("토론 목표 → 계획서 목표", () => {
     expect(() => forumObjectives(SYLLABUS_ALGO101, { O1: "w3-form" })).toThrow(/w3-form/);
     expect(() => forumObjectives(SYLLABUS_ALGO101, { O1: "nope" })).toThrow(/nope/);
   });
-
-  it("변경 전에 저장된 교수 체크표가 그대로 복원된다", () => {
-    const stored = { dataVersion: "2026-11-26.1", cells: { "O1|Q1": "required", "O3|common": "none", "O5|Q4": "optional" }, source: "manual", updatedAt: "2026-11-26T10:00:00.000Z" };
-    expect(restoreChecklist(JSON.parse(JSON.stringify(stored)), FORUM_F5)).toEqual(stored);
-  });
 });
 
 describe("AI 입력이 바뀌지 않았다 (v1)", () => {
-  const live = (f: string) => JSON.parse(readFileSync(path.join(__dirname, "fixtures", "live", f), "utf8")) as { input: ForumDesignInput };
-
-  it.each([
-    [FORUM_F5, "forum-design-f5-k-exaone_v2.5-2026-11-26-r2.json"],
-    [FORUM_LIT_F3, "forum-design-lit-f3-k-exaone_v2.5-2026-11-26-r2.json"],
-  ] as const)("%#: designInput이 2026-11-26 실연 기록의 입력과 같다(syllabusId가 새지 않음)", (ds, file) => {
-    const rec = live(file);
-    expect(designInput(ds)).toEqual(rec.input);
-    expect(forumDesignBasis(designInput(ds))).toBe(forumDesignBasis(rec.input));
-  });
-
   it("tag-draft basis가 계획서 도입 전 값과 같다", () => {
     expect(tagDraftBasis(tagDraftInput(quizW5.quiz.concepts, quizW5.quiz.items))).toBe("046807a8ed2c80");
   });
 });
 
 describe("계획서 항목을 쓰는 곳 (직접 연결만)", () => {
-  const usage = syllabusUsage(SYLLABUS_ALGO101, { quizzes: [quizW5], essays: [quizW5e], forums: forumIdList().map((id) => getForum(id)!) });
+  const usage = syllabusUsage(SYLLABUS_ALGO101, { quizzes: [quizW5], forums: forumIdList().map((id) => getForum(id)!) });
 
-  it("c-clu: 퀴즈 6·7·10번, 서술형 2번의 두 기준", () => {
+  it("c-clu: 퀴즈 6·7·10번", () => {
     const u = usage["c-clu"]!;
     expect(u.filter((x) => x.kind === "quiz-item").map((x) => x.label)).toEqual(["6번 문항", "7번 문항", "10번 문항"]);
-    expect(u.filter((x) => x.kind === "essay-criterion").map((x) => x.label)).toEqual(["2번 · 알고리즘 차이", "2번 · 결론과 근거 연결"]);
     expect(u.some((x) => x.kind === "forum-objective")).toBe(false);
   });
 
   it("토론 목표는 그 계획서 목표에만 붙고, 개념을 거친 연결은 세지 않는다", () => {
-    expect(usage["w5-recsys"]).toEqual([{ kind: "forum-objective", activityId: "f5", activityName: FORUM_F5.forum.name, label: "O1", href: "/forum/f5/design/" }]);
+    expect(usage["w5-recsys"]).toEqual([{ kind: "forum-objective", activityId: "f5", activityName: FORUM_F5.forum.name, label: "O1", href: "/forum/f5/" }]);
     expect(usage["g-argue"]!.map((x) => x.label)).toEqual(["O4"]);
     // w5-recsys는 c-clu를 다루지만, c-clu의 퀴즈 문항이 w5-recsys의 "쓰는 곳"이 되지는 않는다
     expect(usage["w5-recsys"]!.some((x) => x.kind === "quiz-item")).toBe(false);

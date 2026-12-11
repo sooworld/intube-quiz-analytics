@@ -5,9 +5,6 @@ import { useMemo, useState } from "react";
 import { InfoTip } from "@/components/moodle/InfoTip";
 import { studentConcept } from "@/lib/analysis/concepts";
 import {
-  bundleGroup,
-  bundleSensitivity,
-  bundlesFromRelations,
   clusterSensitivity,
   conceptGroupSensitivity,
   conceptGroups,
@@ -17,13 +14,15 @@ import {
   exploreDensity,
   type Sensitivity,
 } from "@/lib/analysis/groups";
-import { RELATION_LABEL } from "@/lib/analysis/relations";
-import { relationSnapshot } from "@/lib/state/aiRecords";
 import { itemsForConcept } from "@/lib/analysis/matrix";
 import { formatDateTime, pct } from "@/lib/format";
+import { isHiddenFeature } from "@/lib/hiddenActivities";
 import { useQuiz, type GroupDecision, type SavedGroup } from "@/lib/state/QuizContext";
 
-type Mode = "concept" | "bundle" | "cluster" | "density";
+type Mode = "concept" | "cluster" | "density";
+
+/** 화면에 보이는 그룹 방식. 탐색 방식 둘(묶기·무리)은 U23에서 숨겼다. 하나만 남으면 방식 고르기 버튼을 만들지 않는다 */
+const SHOWN_MODES: Mode[] = ["concept", ...(isHiddenFeature("group-cluster") ? [] : ["cluster" as const]), ...(isHiddenFeature("group-density") ? [] : ["density" as const])];
 
 /** 묶음 카드 색 (구분용일 뿐 순서·수준을 뜻하지 않는다) */
 const GROUP_COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300"];
@@ -52,7 +51,7 @@ export function GroupProposal() {
 
 function Proposal() {
   const q = useQuiz();
-  const { m, concepts, qmatrix, qmatrixHash, studentById, conceptById, itemById, ds, decision, decisionStale, saveDecision, clearDecision, dStatus, relations } = q;
+  const { m, concepts, qmatrix, qmatrixHash, studentById, conceptById, itemById, ds, decision, decisionStale, saveDecision, clearDecision, dStatus } = q;
   const [mode, setMode] = useState<Mode>("concept");
   const [threshold, setThreshold] = useState(0.5);
   const [k, setK] = useState(3);
@@ -61,8 +60,6 @@ function Proposal() {
   const [edits, setEdits] = useState<SavedGroup[] | null>(null);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<string | null>(null);
-  /** 묶음에 쓸 확정 관계 id */
-  const [relIds, setRelIds] = useState<string[]>([]);
 
   const conceptAlgo = useMemo<SavedGroup[]>(
     () =>
@@ -73,25 +70,6 @@ function Proposal() {
         conceptId: g.conceptId,
       })),
     [m, qmatrix, concepts, threshold, conceptById],
-  );
-  // 개념 묶음 (docs/decisions.md §8.5): 선택한 확정 관계로 이어진 개념들 → 각 개념 보충 그룹의 합집합
-  const selectedRels = useMemo(() => relations.filter((r) => relIds.includes(r.id)), [relations, relIds]);
-  const bundles = useMemo(() => bundlesFromRelations(concepts, selectedRels), [concepts, selectedRels]);
-  const bundleResults = useMemo(() => bundles.map((ids) => bundleGroup(m, qmatrix, concepts, ids, threshold)), [bundles, m, qmatrix, concepts, threshold]);
-  const bundleAlgo = useMemo<SavedGroup[]>(
-    () =>
-      bundleResults.map((b) => ({
-        name: `${b.conceptIds.map((c) => conceptById.get(c)?.name ?? c).join("·")} 묶음 보충`,
-        studentIds: b.members.map((x) => x.studentId),
-        source: "algorithm",
-        bundle: {
-          conceptIds: b.conceptIds,
-          rule: "union",
-          threshold,
-          relations: selectedRels.filter((r) => b.conceptIds.includes(r.from)).map(relationSnapshot),
-        },
-      })),
-    [bundleResults, conceptById, threshold, selectedRels],
   );
   const exploration = useMemo(() => exploreClusters(m, qmatrix, concepts, k), [m, qmatrix, concepts, k]);
   const clusterAlgo = useMemo<SavedGroup[]>(
@@ -107,18 +85,16 @@ function Proposal() {
     () =>
       mode === "concept"
         ? conceptGroupSensitivity(m, qmatrix, concepts, threshold)
-        : mode === "bundle"
-          ? bundleSensitivity(m, qmatrix, concepts, bundles, threshold)
-          : mode === "cluster"
+        : mode === "cluster"
           ? clusterSensitivity(m, k)
           : densitySensitivity(m, eps, minPts),
-    [mode, m, qmatrix, concepts, threshold, k, eps, minPts, bundles],
+    [mode, m, qmatrix, concepts, threshold, k, eps, minPts],
   );
 
-  const algo = mode === "concept" ? conceptAlgo : mode === "bundle" ? bundleAlgo : mode === "cluster" ? clusterAlgo : densityAlgo;
-  const settings = mode === "concept" || mode === "bundle" ? { threshold } : mode === "cluster" ? { k } : { eps, minPts };
+  const algo = mode === "concept" ? conceptAlgo : mode === "cluster" ? clusterAlgo : densityAlgo;
+  const settings = mode === "concept" ? { threshold } : mode === "cluster" ? { k } : { eps, minPts };
   /** 겹침 소속을 허용하는 모드 (학생 추가·빼기) */
-  const overlapping = mode === "concept" || mode === "bundle";
+  const overlapping = mode === "concept";
   const groups = edits ?? algo;
   const edited = edits !== null && edits.some((g, i) => !sameMembers(g.studentIds, algo[i]?.studentIds ?? []));
   const name = (sid: string) => studentById.get(sid)?.name ?? sid;
@@ -181,11 +157,11 @@ function Proposal() {
           </div>
           <p className="small muted">
             {formatDateTime(decision.savedAt)} 저장 · 이 브라우저에만 보관됨
-            {decision.mode !== "none" ? ` · 방식: ${decision.mode === "concept" ? `개념별 보충 그룹 (기준 ${pct(decision.settings.threshold ?? null)})` : decision.mode === "bundle" ? `개념 묶음 보충 그룹 (합집합, 기준 ${pct(decision.settings.threshold ?? null)})` : decision.mode === "cluster" ? `${EXPLORE_LABEL.cluster} (${decision.settings.k}묶음)` : `${EXPLORE_LABEL.density} (${overlapText(decision.settings.eps ?? 0)}, 최소 ${decision.settings.minPts}명)`}` : ""}
+            {decision.mode !== "none" ? ` · 방식: ${decision.mode === "concept" ? `개념별 보충 그룹 (기준 ${pct(decision.settings.threshold ?? null)})` : decision.mode === "cluster" ? `${EXPLORE_LABEL.cluster} (${decision.settings.k}묶음)` : `${EXPLORE_LABEL.density} (${overlapText(decision.settings.eps ?? 0)}, 최소 ${decision.settings.minPts}명)`}` : ""}
           </p>
           {decisionStale ? (
             <p className="small" style={{ color: "var(--danger-text)" }}>
-              저장 이후 문제별 개념{decision.mode === "bundle" ? "나 묶음에 쓴 개념 관계" : ""}가 바뀌어, 이 결정의 근거가 현재 분석과 다를 수 있습니다. 아래에서 다시 검토하고 저장하세요.
+              저장 이후 문제별 개념이 바뀌어, 이 결정의 근거가 현재 분석과 다를 수 있습니다. 아래에서 다시 검토하고 저장하세요.
             </p>
           ) : null}
           {decision.reason ? <p className="small">사유: {decision.reason}</p> : null}
@@ -208,8 +184,6 @@ function Proposal() {
             <span>
               {mode === "concept"
                 ? "학생 이름 옆 분수는 그 개념의 문항 중 틀린 수입니다. 기준을 바꾸면 수정 내용은 초기화됩니다."
-                : mode === "bundle"
-                  ? "분수는 개념별 문항 중 틀린 수입니다. 한 문항이 두 개념에 함께 연결되어 있으면 그 응답이 두 개념 모두에 반영됩니다. 묶음은 개인 처방이 아니라 함께 다시 볼 학생 목록이며, 관계·기준을 바꾸면 수정 내용은 초기화됩니다."
                 : mode === "density"
                   ? "겹침 기준과 최소 인원은 교수가 고르며, 자동으로 최적값을 정하지 않습니다. 모두 맞힌 학생은 틀린 문항이 없어 오답이 있는 학생과 겹치지 않습니다. 무리 번호와 색은 구분용일 뿐 순서나 수준을 뜻하지 않습니다."
                   : "묶음 수는 교수가 고릅니다. 자동 지표로 정하지 않습니다. 묶음 번호와 색은 구분용일 뿐 순서나 수준을 뜻하지 않습니다."}
@@ -219,12 +193,13 @@ function Proposal() {
           </InfoTip>
         </h2>
         <div className="btn-row" style={{ marginBottom: "0.75rem" }}>
-          <span className="chip-toggle" role="group" aria-label="그룹 방식">
-            <button type="button" aria-pressed={mode === "concept"} onClick={() => changeMode("concept")}>개념별 보충 그룹 (기본)</button>
-            <button type="button" aria-pressed={mode === "bundle"} onClick={() => changeMode("bundle")}>개념 묶음 (확정 관계)</button>
-            <button type="button" aria-pressed={mode === "cluster"} onClick={() => changeMode("cluster")}>{EXPLORE_LABEL.cluster} (참고)</button>
-            <button type="button" aria-pressed={mode === "density"} onClick={() => changeMode("density")}>{EXPLORE_LABEL.density} (참고)</button>
-          </span>
+          {SHOWN_MODES.length > 1 ? (
+            <span className="chip-toggle" role="group" aria-label="그룹 방식">
+              <button type="button" aria-pressed={mode === "concept"} onClick={() => changeMode("concept")}>개념별 보충 그룹 (기본)</button>
+              {SHOWN_MODES.includes("cluster") ? <button type="button" aria-pressed={mode === "cluster"} onClick={() => changeMode("cluster")}>{EXPLORE_LABEL.cluster} (참고)</button> : null}
+              {SHOWN_MODES.includes("density") ? <button type="button" aria-pressed={mode === "density"} onClick={() => changeMode("density")}>{EXPLORE_LABEL.density} (참고)</button> : null}
+            </span>
+          ) : null}
           {overlapping ? (
             <>
               <label htmlFor="gp-th" className="small">기준</label>
@@ -259,37 +234,7 @@ function Proposal() {
           ) : null}
         </div>
 
-        {mode === "bundle" ? (
-          <div className="small" style={{ marginBottom: "0.75rem" }}>
-            <p className="muted">
-              교수가 확정한 개념 관계로 이어진 개념들을 한 묶음으로 보고, 그 개념 중 <strong>하나 이상에서 기준 이상</strong> 틀린 학생을 모읍니다(각 개념 보충 그룹의 합집합). 새 오답률을 만들지 않으며, 학생마다 어느 개념 기준에 들었는지 함께 보여 줍니다. 관계는 내용에 대한 교수의 판단이고 응답 데이터로 검증한 것이 아닙니다.
-            </p>
-            {relations.length === 0 ? (
-              <p>
-                확정한 개념 관계가 없습니다. <Link href={`/quiz/${ds.quiz.id}/qmatrix/`}>문제별 개념 화면</Link>에서 관계를 확정하세요.
-              </p>
-            ) : (
-              <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-                <legend className="small">
-                  <strong>묶음에 쓸 관계</strong> (같은 개념을 공유하는 관계는 한 묶음이 됩니다)
-                </legend>
-                {relations.map((r) => (
-                  <label key={r.id} style={{ display: "inline-flex", gap: 4, marginRight: 12 }}>
-                    <input
-                      type="checkbox"
-                      checked={relIds.includes(r.id)}
-                      onChange={(e) => {
-                        setRelIds((ids) => (e.target.checked ? [...ids, r.id] : ids.filter((x) => x !== r.id)));
-                        resetEdits();
-                      }}
-                    />
-                    {conceptById.get(r.from)?.name} {r.type === "prerequisite" ? "→" : "—"} {conceptById.get(r.to)?.name} ({RELATION_LABEL[r.type]})
-                  </label>
-                ))}
-              </fieldset>
-            )}
-          </div>
-        ) : mode === "concept" ? (
+        {mode === "concept" ? (
           <p className="small muted">
             개념마다 기준 이상 틀린 학생을 모읍니다. 한 학생이 여러 그룹에 들 수 있습니다. 각 그룹의 근거는 그 개념에 연결된 문항입니다.
           </p>
@@ -344,12 +289,6 @@ function Proposal() {
                   {!overlapping ? <span className="legend-swatch" style={{ background: GROUP_COLORS[gi % GROUP_COLORS.length] }} /> : null}
                   {g.name} <span className="muted small">({g.studentIds.length}명)</span>
                 </h3>
-                {g.bundle ? (
-                  <p className="small">
-                    묶음 개념 중 하나 이상에서 현재 기준 이상인 학생 <strong>{g.studentIds.length}명</strong>
-                    {!edits ? <span className="muted"> (모든 개념에서 기준 이상: {bundleResults[gi]?.members.filter((x) => x.perConcept.every((p) => p.meets)).length ?? 0}명)</span> : null}
-                  </p>
-                ) : null}
                 {g.conceptId ? (
                   <p className="small muted">근거 문항: {tagged.map((id) => `Q${itemById.get(id)?.number}`).join(", ") || "없음 (자료 없음)"}</p>
                 ) : null}
@@ -373,20 +312,6 @@ function Proposal() {
                       <li key={sid}>
                         <Link href={`/quiz/${ds.quiz.id}/student/${sid}/`}>{name(sid)}</Link>
                         {evidence ? <span className="muted">{evidence.numerator}/{evidence.denominator}</span> : null}
-                        {g.bundle ? (
-                          <span className="small">
-                            {g.bundle.conceptIds.map((c) => {
-                              const ev = studentConcept(m, qmatrix, sid, c);
-                              const meets = ev.value !== null && ev.numerator > 0 && ev.value >= threshold - 1e-12;
-                              return (
-                                <span key={c} className={meets ? undefined : "muted"} style={{ marginRight: 6 }}>
-                                  {conceptById.get(c)?.name} {ev.numerator}/{ev.denominator}
-                                  {meets ? " (기준 이상)" : ""}
-                                </span>
-                              );
-                            })}
-                          </span>
-                        ) : null}
                         {overlapping ? (
                           <button type="button" className="icon-btn" style={{ width: 24, height: 24 }} aria-label={`${g.name}에서 ${name(sid)} 빼기`} onClick={() => removeMember(gi, sid)}>×</button>
                         ) : (

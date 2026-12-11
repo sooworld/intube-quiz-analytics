@@ -1,24 +1,22 @@
 // 실연 스크립트 (docs/decisions.md §8.1 U8, §8.7). 한 번 실행에 작업 1개, 생성 요청 정확히 1건(재시도 없음).
-// 사용: npm run ai:smoke -- <essay|tag|relation|summary> [모델 id]
+// 사용: npm run ai:smoke -- <tag|summary> [모델 id]
 // 키는 .env의 GEMINI_API_KEY에서 읽고 화면·파일 어디에도 출력하지 않는다.
 // 결과(검증 전 모델 출력 포함)는 tests/fixtures/live/에 저장해 재생 테스트로 다시 검증한다.
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { getDataset, getEssayDataset } from "../src/lib/data";
+import { getDataset } from "../src/lib/data";
 import { runTask, type TaskRun } from "../src/lib/ai/client";
 import { geminiListModels } from "../src/lib/ai/providers/gemini";
 import { redact } from "../src/lib/ai/providers/http";
 import type { AiTask } from "../src/lib/ai/task";
 import { analysisSummaryTask } from "../src/lib/ai/tasks/analysisSummary";
-import { essayGradeTask } from "../src/lib/ai/tasks/essayGrade";
-import { relationDraftInput, relationDraftTask } from "../src/lib/ai/tasks/relationDraft";
 import { tagDraftInput, tagDraftTask } from "../src/lib/ai/tasks/tagDraft";
 import { AiError, type ProviderConfig, type SuggestionStatus } from "../src/lib/ai/types";
 import { buildAnalysisFacts } from "../src/lib/analysis/facts";
 import { buildMatrix, defaultQMatrix } from "../src/lib/analysis/matrix";
 import type { QuizDataset } from "../src/lib/types";
 
-const GEMINI_MODEL: Record<string, string> = { essay: "gemini-3.5-flash-lite", tag: "gemini-3.5-flash-lite", relation: "gemini-3.5-flash-lite", summary: "gemini-3.5-flash" };
+const GEMINI_MODEL: Record<string, string> = { tag: "gemini-3.5-flash-lite", summary: "gemini-3.5-flash" };
 const KEY_ENV = "GEMINI_API_KEY";
 
 const data: QuizDataset = getDataset("quiz-w5")!;
@@ -26,17 +24,9 @@ const q = defaultQMatrix(data.quiz.items);
 
 function inputFor(kind: string): { task: AiTask<unknown, { status: SuggestionStatus; problems: string[] }>; input: unknown } {
   const cast = <I, V extends { status: SuggestionStatus; problems: string[] }>(task: AiTask<I, V>, input: I) => ({ task: task as unknown as AiTask<unknown, V>, input });
-  if (kind === "essay") {
-    // 서술형 문항 1의 첫 답안(무응답 제외)
-    const essay = getEssayDataset("quiz-w5e")!;
-    const item = essay.quiz.items[0]!;
-    const sub = essay.submissions.find((s) => s.itemId === item.id && s.text !== null && s.text.trim() !== "")!;
-    return cast(essayGradeTask, { item, essay: sub.text! });
-  }
   if (kind === "tag") return cast(tagDraftTask, tagDraftInput(data.quiz.concepts, data.quiz.items));
-  if (kind === "relation") return cast(relationDraftTask, relationDraftInput(data.quiz.concepts, data.quiz.items, q));
-  if (kind === "summary") return cast(analysisSummaryTask, { facts: buildAnalysisFacts(buildMatrix(data), q, data.quiz.concepts, [], null) });
-  throw new Error(`작업은 essay | tag | relation | summary 중 하나입니다: ${kind}`);
+  if (kind === "summary") return cast(analysisSummaryTask, { facts: buildAnalysisFacts(buildMatrix(data), q, data.quiz.concepts, null) });
+  throw new Error(`작업은 tag | summary 중 하나입니다: ${kind}`);
 }
 
 async function main() {

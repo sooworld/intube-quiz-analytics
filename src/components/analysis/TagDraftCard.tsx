@@ -13,7 +13,7 @@ import type { AiDraft, QProvenance } from "@/lib/state/aiRecords";
 import { useQuiz } from "@/lib/state/QuizContext";
 import { getSyllabus } from "@/lib/syllabus/registry";
 import { conceptDetails } from "@/lib/syllabus/resolve";
-import type { ConceptId, ItemId, QMatrix } from "@/lib/types";
+import type { Concept, ConceptId, ItemId, QMatrix } from "@/lib/types";
 
 const STATUS_TEXT = { valid: "구조·출처 검사 통과", "needs-review": "검토 필요", invalid: "반영 불가(형식 오류)" } as const;
 const SOURCE_TEXT = { stem: "지문", option: "선택지", answer: "정답" } as const;
@@ -23,8 +23,21 @@ export interface TagApply {
   tags: ConceptId[];
 }
 
-export function TagDraftCard({ editorQ, editorProv, onApply }: { editorQ: QMatrix; editorProv: QProvenance; onApply: (updates: TagApply[], draftId: string) => void }) {
-  const { ds, concepts, conceptById, drafts, addDraft } = useQuiz();
+export function TagDraftCard({
+  editorQ,
+  editorProv,
+  concepts: editing,
+  onApply,
+}: {
+  editorQ: QMatrix;
+  editorProv: QProvenance;
+  /** 편집 중인 열(계획서에서 더한 개념 포함). AI 후보 개념이 된다. 없으면 저장된 열 */
+  concepts?: Concept[];
+  onApply: (updates: TagApply[], draftId: string) => void;
+}) {
+  const ctx = useQuiz();
+  const { ds, conceptById, drafts, addDraft } = ctx;
+  const concepts = editing ?? ctx.concepts;
   // v2(계획서 상세 포함)는 기본으로 켠다. Mock이면 v1으로 실행한다(DetailPromptToggle)
   const [withDetail, setWithDetail] = useState(true);
   const usesMock = taskUsesMock(useAiSettings(), "tag-draft");

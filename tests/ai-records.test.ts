@@ -1,16 +1,6 @@
 // AI 초안·반영 기록의 저장 계약 테스트 (docs/decisions.md §8.2).
 import { describe, expect, it } from "vitest";
-import {
-  editedProvenance,
-  relationSnapshot,
-  restoreDrafts,
-  restoreProvenance,
-  restoreRelations,
-  restoreSummaryFinal,
-  snapshotsCurrent,
-  type AiDraft,
-  type ConfirmedRelation,
-} from "@/lib/state/aiRecords";
+import { editedProvenance, restoreDrafts, restoreProvenance, restoreSummaryFinal, type AiDraft } from "@/lib/state/aiRecords";
 
 const draft = (over: Partial<AiDraft> = {}): AiDraft => ({
   draftId: "dr-1",
@@ -30,21 +20,6 @@ const draft = (over: Partial<AiDraft> = {}): AiDraft => ({
   ...over,
 });
 
-const rel = (over: Partial<ConfirmedRelation> = {}): ConfirmedRelation => ({
-  id: "r1",
-  from: "a",
-  to: "b",
-  type: "prerequisite",
-  rationale: "",
-  fromItemIds: ["q1"],
-  toItemIds: ["q2"],
-  source: "manual",
-  confirmedAt: "2026-11-10T00:00:00.000Z",
-  ...over,
-});
-const C = new Set(["a", "b", "c"]);
-const I = new Set(["q1", "q2"]);
-
 describe("초안 저장소", () => {
   it("읽을 수 없는 항목은 버리지 않고 unreadable로 옮긴다. 다른 데이터 버전 초안도 지우지 않는다", () => {
     const r = restoreDrafts({ drafts: [draft(), { junk: 1 }, draft({ draftId: "dr-2", dataVersion: "old" })], unreadable: ["earlier"] }, "v1")!;
@@ -61,6 +36,13 @@ describe("초안 저장소", () => {
     expect(r.drafts.map((d) => d.draftId)).toEqual(["dr-lg"]);
     expect(r.unreadable).toHaveLength(1);
   });
+
+  it("없앤 작업(2026-11-27에 뺀 개념 관계 초안)의 초안은 지우지 않고 unreadable로 보존한다", () => {
+    const old = { ...draft({ draftId: "dr-rel" }), task: "relation-draft" };
+    const r = restoreDrafts({ drafts: [draft(), old] }, "v1")!;
+    expect(r.drafts.map((d) => d.draftId)).toEqual(["dr-1"]);
+    expect(r.unreadable).toEqual([old]);
+  });
 });
 
 describe("Q-matrix 출처", () => {
@@ -74,24 +56,6 @@ describe("Q-matrix 출처", () => {
     expect(editedProvenance({ source: "ai", basedOnDraftId: "dr-1" })).toEqual({ source: "ai-edited", basedOnDraftId: "dr-1" });
     expect(editedProvenance({ source: "default" })).toEqual({ source: "manual" });
     expect(editedProvenance(undefined)).toEqual({ source: "manual" });
-  });
-});
-
-describe("확정 관계", () => {
-  it("정상 관계는 복원되고, 순환·중복 쌍·모르는 개념·다른 데이터 버전은 거부한다", () => {
-    expect(restoreRelations({ dataVersion: "v1", relations: [rel()] }, "v1", C, I)!.relations).toHaveLength(1);
-    expect(restoreRelations({ dataVersion: "v1", relations: [rel(), rel({ id: "r2", from: "b", to: "a" })] }, "v1", C, I)).toBeNull();
-    expect(restoreRelations({ dataVersion: "v1", relations: [rel(), rel({ id: "r2", from: "b", to: "c" }), rel({ id: "r3", from: "c", to: "a" })] }, "v1", C, I)).toBeNull();
-    expect(restoreRelations({ dataVersion: "v1", relations: [rel({ to: "z" })] }, "v1", C, I)).toBeNull();
-    expect(restoreRelations({ dataVersion: "v0", relations: [] }, "v1", C, I)).toBeNull();
-  });
-
-  it("묶음이 쓴 관계 스냅숏: 유형이 바뀌거나 삭제되면 현재와 다르다", () => {
-    const snaps = [relationSnapshot(rel())];
-    expect(snapshotsCurrent(snaps, [rel()])).toBe(true);
-    expect(snapshotsCurrent(snaps, [rel({ type: "related" })])).toBe(false);
-    expect(snapshotsCurrent(snaps, [])).toBe(false);
-    expect(snapshotsCurrent(snaps, [rel(), rel({ id: "r9", from: "b", to: "c" })])).toBe(true); // 무관한 관계 추가는 영향 없음
   });
 });
 

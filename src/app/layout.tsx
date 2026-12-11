@@ -4,7 +4,6 @@ import { QuizFooterNote } from "@/components/moodle/QuizFooterNote";
 import { DEMO_DISCLAIMER, getCourses } from "@/lib/data";
 import "./globals.css";
 import "./charts.css";
-import "./essay.css";
 import "./forum.css";
 import "./syllabus.css";
 

@@ -93,12 +93,6 @@
             "href": "/quiz/quiz-w5/"
           },
           {
-            "id": "quiz-w5e",
-            "type": "quiz",
-            "name": "5주차 서술형 퀴즈: 알고리즘 분석과 설계",
-            "href": "/essay/quiz-w5e/"
-          },
-          {
             "id": "f5",
             "type": "forum",
             "name": "5주차 토론: 추천 알고리즘과 필터 버블",

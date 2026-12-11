@@ -4,12 +4,12 @@ import { InfoTip } from "@/components/moodle/InfoTip";
 import { CAPABILITIES, providerModelLabel } from "@/lib/ai/capabilities";
 import { browserAiSettingsStore, type TaskSetting } from "@/lib/ai/keyStore";
 import { AI_TASK_IDS, AI_TASK_LABEL, type AiTaskId } from "@/lib/ai/task";
+import { isHiddenAiTask } from "@/lib/hiddenActivities";
 import { useAiSettings } from "@/lib/ai/useAiSettings";
 
 /** Gemini 무료 등급 시연 기본안 (README의 실연 기록 참고) */
 const GEMINI_SUGGESTED: Partial<Record<AiTaskId, string>> = {
   "tag-draft": "gemini-3.5-flash-lite",
-  "relation-draft": "gemini-3.5-flash-lite",
   "analysis-summary": "gemini-3.5-flash",
 };
 
@@ -59,7 +59,7 @@ export function TaskModelTable({ models }: { models: string[] | null }) {
             </tr>
           </thead>
           <tbody>
-            {AI_TASK_IDS.map((task) => {
+            {AI_TASK_IDS.filter((task) => !isHiddenAiTask(task)).map((task) => {
               const t = s.tasks[task];
               const mode = modeOf(t);
               const mismatch = t && t.provider !== "mock" && t.provider !== s.provider;

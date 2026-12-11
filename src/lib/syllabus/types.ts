@@ -1,12 +1,12 @@
 // 강의계획서(Syllabus) 데이터 계약 (docs/decisions.md U19). 강좌의 "무엇을 가르치는가"를 한곳에 둔다.
-// 주차 제목·개념·목표 문구는 여기서 나오고, 퀴즈·서술형·토론은 항목 id로 가리킨다.
+// 주차 제목·개념·목표 문구는 여기서 나오고, 퀴즈·토론은 항목 id로 가리킨다.
 // 이 디렉터리는 순수 데이터·함수만 두고 상대 경로로만 import한다(tsx 생성 스크립트가 함께 읽는다).
 import type { ConceptId } from "../types";
 
 /** 강좌 전체(역량 목표 등) 또는 특정 주차(여러 주차 가능) */
 export type SyllabusScope = { kind: "course" } | { kind: "weeks"; weeks: number[] };
 
-/** 학습 개념(학습내용). 퀴즈 문항의 개념 태그와 서술형 루브릭 기준이 가리킨다 */
+/** 학습 개념(학습내용). 퀴즈 문항의 개념 태그가 가리킨다 */
 export interface SyllabusConcept {
   id: ConceptId;
   /** 배우는 주차. 평가 주차와 다를 수 있다(예: 4주차에 배우고 5주차 퀴즈에서 평가) */

@@ -1,5 +1,5 @@
 // 퀴즈 응답 → xAPI Statement (docs/xapi-profile.md).
-// 시간 값은 응답 생성과 다른 난수열로 만든다. 응답 rng 순서를 바꾸면 quiz-w5와 quiz-w5e가 모두 달라지기 때문이다.
+// 시간 값은 응답 생성과 다른 난수열로 만든다. 응답 rng 순서를 바꾸면 quiz-w5 응답이 달라지기 때문이다.
 import { v5 as uuidv5 } from "uuid";
 import type { Attempt, Item, Quiz, Response } from "../../src/lib/types";
 import {

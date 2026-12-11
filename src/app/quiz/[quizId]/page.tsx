@@ -27,7 +27,7 @@ export default async function QuizPage({ params }: { params: Promise<{ quizId: s
       </dl>
       <div className="card">
         <h2 className="card-title">교수용 분석</h2>
-        <p className="card-sub">개념별 관찰 오답률, 문항분석, 동시 오답 패턴을 확인하고 보충 그룹을 검토합니다.</p>
+        <p className="card-sub">개념별 관찰 오답률과 문항분석을 확인하고 보충 그룹을 검토합니다.</p>
         <div className="btn-row">
           <Link className="btn btn-primary" href={`/quiz/${quizId}/analysis/`}>분석 보기</Link>
           <Link className="btn btn-outline" href={`/quiz/${quizId}/qmatrix/`}>문제별 개념 확인</Link>

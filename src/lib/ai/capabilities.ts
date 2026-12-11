@@ -22,7 +22,7 @@ export interface ProviderCapability {
 export const CAPABILITIES: Record<ProviderId, ProviderCapability> = {
   mock: {
     id: "mock",
-    label: "Mock (규칙 기반 모의 채점, AI 아님)",
+    label: "Mock (규칙 기반 모의 출력, AI 아님)",
     needsKey: false,
     defaultModel: "rules-v1",
     browserDirect: "네트워크를 쓰지 않음",

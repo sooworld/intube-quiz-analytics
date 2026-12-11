@@ -1,4 +1,4 @@
-// AI 초안 3종(태그·관계·요약)과 묶음 그룹·사실 목록 테스트 (docs/decisions.md §8). 네트워크는 쓰지 않는다.
+// AI 초안(태그·요약)과 사실 목록 테스트 (docs/decisions.md §8). 개념 관계 초안·묶음 그룹은 2026-11-27에 뺐다. 네트워크는 쓰지 않는다.
 import { describe, expect, it, vi } from "vitest";
 import { getDataset } from "@/lib/data";
 import { acquireAiRun, runTask } from "@/lib/ai/client";
@@ -10,12 +10,9 @@ import {
   validateAnalysisSummary,
   type AnalysisSummaryInput,
 } from "@/lib/ai/tasks/analysisSummary";
-import { relationDraftInput, relationDraftTask, validateRelationDraft } from "@/lib/ai/tasks/relationDraft";
 import { tagDraftBasis, tagDraftInput, tagDraftTask, validateTagDraft } from "@/lib/ai/tasks/tagDraft";
 import { buildAnalysisFacts } from "@/lib/analysis/facts";
-import { bundleGroup, bundleSensitivity, bundlesFromRelations } from "@/lib/analysis/groups";
 import { buildMatrix, defaultQMatrix } from "@/lib/analysis/matrix";
-import { detectCycle, overlapTable } from "@/lib/analysis/relations";
 import type { QuizDataset } from "@/lib/types";
 
 const ds: QuizDataset = getDataset("quiz-w5")!;
@@ -23,7 +20,6 @@ const m = buildMatrix(ds);
 const Q = defaultQMatrix(ds.quiz.items);
 const C = ds.quiz.concepts;
 const tagInput = tagDraftInput(C, ds.quiz.items);
-const relInput = relationDraftInput(C, ds.quiz.items, Q);
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -132,84 +128,22 @@ describe("태그 초안", () => {
   });
 });
 
-describe("관계 초안", () => {
-  const rel = (from: string, to: string, type: string, fromItemIds = ["q1"], toItemIds = ["q2"]) => ({ from, to, type, fromItemIds, toItemIds, rationale: "이유" });
-
-  it("Mock은 공유 문항이 있는 쌍(시간복잡도–정렬·탐색 Q5, 그래프 탐색–최단 경로 Q10)을 관련으로 제안한다", () => {
-    const v = validateRelationDraft(relationDraftTask.mock(relInput), relInput);
-    expect(v.status).toBe("valid");
-    expect(v.relations.map((r) => `${r.from}-${r.to}:${r.type}`)).toEqual(["c-hyp-c-reg:related", "c-clu-c-dist:related"]);
-  });
-
-  it("같은 개념, 같은 쌍 중복(유형 무관), 목록 밖 개념은 invalid", () => {
-    expect(validateRelationDraft({ relations: [rel("c-hyp", "c-hyp", "related")], flags: [] }, relInput).status).toBe("invalid");
-    expect(validateRelationDraft({ relations: [rel("c-hyp", "c-reg", "prerequisite"), rel("c-reg", "c-hyp", "related", ["q2"], ["q1"])], flags: [] }, relInput).status).toBe("invalid");
-    expect(validateRelationDraft({ relations: [rel("c-hyp", "c-zz", "related")], flags: [] }, relInput).status).toBe("invalid");
-  });
-
-  it("근거 문항이 해당 개념에 태그되지 않았거나 한쪽 근거가 없으면 needs-review", () => {
-    const v = validateRelationDraft({ relations: [rel("c-hyp", "c-reg", "prerequisite", ["q2"], ["q4"])], flags: [] }, relInput);
-    expect(v.status).toBe("needs-review");
-    expect(v.relations[0]!.issues).toContain("evidence-untagged");
-    const none = validateRelationDraft({ relations: [rel("c-hyp", "c-reg", "prerequisite", [], ["q4"])], flags: [] }, relInput);
-    expect(none.relations[0]!.issues).toContain("no-evidence");
-  });
-
-  it("선수 관계 순환은 needs-review이고, 병합 순환도 detectCycle이 찾는다", () => {
-    const v = validateRelationDraft(
-      { relations: [rel("c-hyp", "c-reg", "prerequisite", ["q1"], ["q2"]), rel("c-reg", "c-clu", "prerequisite", ["q2"], ["q6"]), rel("c-clu", "c-hyp", "prerequisite", ["q6"], ["q1"])], flags: [] },
-      relInput,
-    );
-    expect(v.status).toBe("needs-review");
-    expect(v.relations.every((r) => r.issues.includes("cycle"))).toBe(true);
-    const confirmed = [{ from: "c-hyp", to: "c-reg", type: "prerequisite" as const }];
-    expect(detectCycle([...confirmed, { from: "c-reg", to: "c-hyp", type: "prerequisite" }])).toEqual(["c-hyp", "c-reg", "c-hyp"]);
-    expect(detectCycle([...confirmed, { from: "c-reg", to: "c-hyp", type: "related" }])).toBeNull();
-  });
-});
-
-describe("중복 현황과 묶음 보충 그룹 (데모 고정값, 기준 50%)", () => {
-  it("시간복잡도–정렬·탐색 2×2 = (7, 5, 5, 8), 공유 문항 q5", () => {
-    const t = overlapTable(m, Q, C, "c-hyp", "c-reg");
-    expect([t.both, t.aOnly, t.bOnly, t.neither, t.n]).toEqual([7, 5, 5, 8, 25]);
-    expect(t.sharedItemIds).toEqual(["q5"]);
-  });
-
-  it("{시간복잡도, 정렬·탐색} 묶음은 합집합 17명이고 학생마다 해당 개념 기준을 돌려준다", () => {
-    const b = bundleGroup(m, Q, C, ["c-reg", "c-hyp"]);
-    expect(b.conceptIds).toEqual(["c-hyp", "c-reg"]);
-    expect(b.members).toHaveLength(17);
-    expect(b.members.every((x) => x.perConcept.some((p) => p.meets))).toBe(true);
-    expect(b.members.filter((x) => x.perConcept.every((p) => p.meets))).toHaveLength(7);
-    expect(bundleSensitivity(m, Q, C, [["c-hyp", "c-reg"]]).perItem).toHaveLength(10);
-    expect(bundlesFromRelations(C, [{ from: "c-reg", to: "c-hyp" }, { from: "c-dist", to: "c-clu" }])).toEqual([["c-hyp", "c-reg"], ["c-clu", "c-dist"]]);
-    expect(bundlesFromRelations(C, [{ from: "c-hyp", to: "c-reg" }, { from: "c-reg", to: "c-clu" }])).toEqual([["c-hyp", "c-reg", "c-clu"]]);
-  });
-
-  it("빈 묶음·응시 0명은 구성원이 없다", () => {
-    expect(bundleGroup(m, Q, C, []).members).toHaveLength(0);
-    const empty = buildMatrix({ ...ds, attempts: ds.attempts.map((a) => ({ ...a, status: "notattempted" as const })) });
-    expect(bundleGroup(empty, Q, C, ["c-hyp"]).members).toHaveLength(0);
-  });
-});
-
 describe("사실 목록과 요약 초안", () => {
-  const facts = buildAnalysisFacts(m, Q, C, [{ from: "c-hyp", to: "c-reg", type: "prerequisite" }], null);
+  const facts = buildAnalysisFacts(m, Q, C, null);
   const input: AnalysisSummaryInput = { facts };
 
-  it("사실 절은 주체·분모를 포함하고, 학생 이름이 없으며, 중복 현황은 코드 값과 같다", () => {
+  it("사실 절은 주체·분모를 포함하고, 학생 이름이 없다", () => {
     expect(facts[0]).toMatchObject({ id: "F01", kind: "attempts", numerator: 25, denominator: 26 });
     const reg = facts.find((f) => f.kind === "concept-wrong" && f.text.startsWith("정렬·탐색"))!;
     expect(reg.text).toMatch(/^정렬·탐색 학급 관찰 오답률 \d+%\(\d+\/75\)$/);
-    expect(facts.find((f) => f.kind === "overlap")!.text).toContain("둘 다 7명");
     const names = ds.students.map((s) => s.name);
     expect(facts.every((f) => names.every((n) => !f.text.includes(n)))).toBe(true);
   });
 
   it("응시 0명이면 응시 사실 하나만 만든다. 태그가 없으면 '자료 없음' 사실과 태그 없는 문항 사실이 생긴다", () => {
     const empty = buildMatrix({ ...ds, attempts: ds.attempts.map((a) => ({ ...a, status: "notattempted" as const })) });
-    expect(buildAnalysisFacts(empty, Q, C, [], null).map((f) => f.kind)).toEqual(["attempts"]);
-    const noTags = buildAnalysisFacts(m, Object.fromEntries(Object.keys(Q).map((k) => [k, []])), C, [], null);
+    expect(buildAnalysisFacts(empty, Q, C, null).map((f) => f.kind)).toEqual(["attempts"]);
+    const noTags = buildAnalysisFacts(m, Object.fromEntries(Object.keys(Q).map((k) => [k, []])), C, null);
     expect(noTags.filter((f) => f.kind === "concept-wrong").every((f) => f.text.includes("자료 없음"))).toBe(true);
     expect(noTags.some((f) => f.kind === "untagged")).toBe(true);
   });

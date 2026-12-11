@@ -1,4 +1,4 @@
-// 학생·응시·프로필 배정 (quiz-w5와 quiz-w5e가 같은 학생 집단을 쓰도록 공유).
+// 학생·응시·프로필 배정 (generate-data.ts가 쓴다).
 // 주의: generate-data.ts의 난수 소비 순서를 바꾸면 quiz-w5.json이 달라진다.
 // buildCohort는 rng(SEED)의 **첫 소비자**여야 한다.
 import type { Attempt, Student } from "../../src/lib/types";
@@ -20,7 +20,7 @@ export function rng(seed: number) {
 // 학생 프로필: 개념별 경향. 파일에는 저장하지 않는다(화면이 정답을 미리 알지 않게).
 export type Profile = "strong" | "pathWeak" | "sortWeak" | "bigOWeak" | "mixed";
 
-/** 프로필별 개념 강도(객관식 정답 확률). 서술형에서는 루브릭 수준 분포를 정하는 데 쓴다 */
+/** 프로필별 개념 강도(정답 확률) */
 export const PROFILE_STRENGTH: Record<Profile, Record<string, number>> = {
   strong: { "c-hyp": 0.9, "c-reg": 0.9, "c-clu": 0.85, "c-dist": 0.9 },
   pathWeak: { "c-hyp": 0.75, "c-reg": 0.75, "c-clu": 0.6, "c-dist": 0.2 },
